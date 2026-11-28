@@ -1,0 +1,2204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>The Wishlist Tome</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Spectral:ital,wght@0,400;0,600;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#16140f;
+    --parchment:#ece3cf;
+    --parchment-dim:#cbbf9e;
+    --gold:#c9a24a;
+    --gold-bright:#e8c876;
+    --panel:#211d16;
+    --panel-raised:#2a251c;
+    --line:#46402f;
+    --w:#f4ecd2; --u:#3a7fc1; --b:#9b7fc9; --r:#c4502f; --g:#3f8d5c;
+    --danger:#a8412f;
+    --radius:6px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;background:var(--ink);color:var(--parchment);
+    font-family:'Spectral',serif; min-height:100%;}
+  body{
+    background-image:
+      radial-gradient(circle at 15% 0%, rgba(201,162,74,0.08), transparent 40%),
+      radial-gradient(circle at 85% 100%, rgba(58,127,193,0.06), transparent 45%);
+  }
+  .wrap{max-width:980px;margin:0 auto;padding:36px 20px 80px;}
+
+  header{display:flex;flex-direction:column;align-items:center;gap:6px;margin-bottom:28px;text-align:center;}
+  .eyebrow{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.18em;
+    text-transform:uppercase;color:var(--gold);opacity:.85;}
+  h1{font-family:'Cinzel',serif;font-weight:700;font-size:2.1rem;margin:2px 0 0;
+    color:var(--parchment); letter-spacing:.02em;}
+  .sub{color:var(--parchment-dim);font-size:.95rem;font-style:italic;max-width:520px;}
+
+  .search-zone{position:relative;margin:0 auto 6px;max-width:640px;}
+  .search-row{display:flex;gap:10px;}
+  input[type=text]{
+    flex:1;background:var(--panel);border:1px solid var(--line);color:var(--parchment);
+    font-family:'Spectral',serif; font-size:1.05rem; padding:13px 16px;border-radius:var(--radius);
+    outline:none; transition:border-color .15s;
+  }
+  input[type=text]:focus{border-color:var(--gold);}
+  input[type=password]{background:var(--panel);border:1px solid var(--line);color:var(--parchment);
+    font-family:'JetBrains Mono',monospace;font-size:.85rem;padding:8px 10px;border-radius:var(--radius);outline:none;}
+  input[type=password]:focus{border-color:var(--gold);}
+  input[type=text]::placeholder{color:var(--parchment-dim);opacity:.6;}
+
+  .suggestions{
+    position:absolute;top:calc(100% + 6px);left:0;right:0;background:var(--panel-raised);
+    border:1px solid var(--line);border-radius:var(--radius);z-index:30;overflow:hidden;
+    box-shadow:0 14px 30px rgba(0,0,0,.45);
+  }
+  .suggestions div{padding:10px 16px;cursor:pointer;font-size:.98rem;border-bottom:1px solid var(--line);}
+  .suggestions div:last-child{border-bottom:none;}
+  .suggestions div:hover, .suggestions div.active{background:#3a3322;color:var(--gold-bright);}
+
+  .printings{
+    margin-top:10px;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+    padding:10px;max-height:340px;overflow-y:auto;
+  }
+  .printings-head{display:flex;justify-content:space-between;align-items:baseline;padding:2px 6px 10px;
+    border-bottom:1px solid var(--line);margin-bottom:8px;}
+  .printings-head h3{font-family:'Cinzel',serif;font-size:1rem;margin:0;color:var(--gold-bright);font-weight:600;}
+  .printings-head button{background:none;border:none;color:var(--parchment-dim);cursor:pointer;font-size:.85rem;}
+  .print-row{display:flex;align-items:center;gap:12px;padding:8px 6px;border-radius:4px;cursor:pointer;}
+  .print-row:hover{background:#352f22;}
+  .print-row img{width:36px;border-radius:3px;border:1px solid var(--line);}
+  .print-row .meta{flex:1;}
+  .print-row .set-name{font-size:.95rem;}
+  .print-row .set-code{font-family:'JetBrains Mono',monospace;font-size:.72rem;color:var(--parchment-dim);
+    text-transform:uppercase;letter-spacing:.05em;}
+  .print-row .price{font-family:'JetBrains Mono',monospace;font-size:.85rem;color:var(--gold);white-space:nowrap;}
+  .print-row .add-btn{font-size:.75rem;padding:4px 10px;border:1px solid var(--gold);color:var(--gold);
+    background:none;border-radius:4px;cursor:pointer;white-space:nowrap;}
+  .print-row .add-btn:hover{background:var(--gold);color:var(--ink);}
+  .any-row{border-bottom:1px dashed var(--line);margin-bottom:6px;padding-bottom:10px;}
+
+  .toolbar{display:flex;justify-content:space-between;align-items:center;margin:34px 0 14px;flex-wrap:wrap;gap:10px;}
+  .toolbar h2{font-family:'Cinzel',serif;font-size:1.05rem;color:var(--parchment-dim);font-weight:500;
+    text-transform:uppercase;letter-spacing:.08em;margin:0;}
+  .toolbar .stats{font-family:'JetBrains Mono',monospace;font-size:.8rem;color:var(--gold-bright);}
+  .toolbar label{font-size:.85rem;color:var(--parchment-dim);display:flex;align-items:center;gap:6px;cursor:pointer;}
+
+  .toolbar-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
+  .ghost-btn{background:none;border:1px solid var(--line);color:var(--parchment-dim);font-family:'JetBrains Mono',monospace;
+    font-size:.75rem;padding:7px 12px;border-radius:5px;cursor:pointer;transition:border-color .15s,color .15s;
+    text-transform:uppercase;letter-spacing:.04em;}
+  .ghost-btn:hover{border-color:var(--gold);color:var(--gold-bright);}
+  .ghost-btn.danger:hover{border-color:var(--danger);color:#e07a64;}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px;}
+  .card{
+    background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden;
+    display:flex;flex-direction:column;position:relative;transition:transform .12s, border-color .12s;
+  }
+  .card:hover{border-color:var(--gold);transform:translateY(-2px);}
+  .card.obtained{opacity:.5;}
+  .card-stripe{height:5px;width:100%;}
+  .card-body{padding:12px 14px 14px;display:flex;gap:12px;}
+  .card-body img{width:64px;border-radius:4px;border:1px solid var(--line);flex-shrink:0;}
+  .card-info{flex:1;min-width:0;}
+  .card-name{font-family:'Cinzel',serif;font-size:.98rem;color:var(--parchment);font-weight:600;
+    margin:0 0 3px; line-height:1.2;}
+  .card.obtained .card-name{text-decoration:line-through;}
+  .card-set{font-size:.78rem;color:var(--parchment-dim);margin-bottom:6px;}
+  .rarity-badge{display:inline-block;font-family:'JetBrains Mono',monospace;font-size:.65rem;
+    text-transform:uppercase;letter-spacing:.04em;padding:1px 6px;border-radius:3px;font-weight:600;
+    margin-bottom:5px;}
+  .rarity-common{background:#3a3a3a;color:#cfcfcf;}
+  .rarity-uncommon{background:#2b4150;color:#9fd0ea;}
+  .rarity-rare{background:#4a3a16;color:var(--gold-bright);}
+  .rarity-mythic{background:#4a2412;color:#f08a52;}
+  .rarity-special, .rarity-bonus{background:#3a2447;color:#d8a8e8;}
+  .set-list-toggle{cursor:pointer;text-decoration:underline dotted;text-decoration-color:var(--parchment-dim);}
+  .set-list-toggle:hover{color:var(--gold-bright);}
+  .full-set-list{font-family:'JetBrains Mono',monospace;font-size:.7rem;color:var(--parchment-dim);
+    margin-top:5px;line-height:1.5;background:var(--ink);border:1px solid var(--line);border-radius:4px;
+    padding:6px 8px;display:none;}
+  .full-set-list.show{display:block;}
+  .full-set-list span{display:inline-block;background:var(--panel-raised);border:1px solid var(--line);
+    border-radius:3px;padding:1px 5px;margin:0 3px 3px 0;}
+
+  .storage-status{font-family:'JetBrains Mono',monospace;font-size:.68rem;color:var(--parchment-dim);
+    margin-top:4px;padding:3px 10px;border:1px solid var(--line);border-radius:20px;}
+  .storage-status[data-mode="claude"]{color:#8fd1a1;border-color:#2f5a3d;}
+  .storage-status[data-mode="memory"]{color:#e07a64;border-color:var(--danger);}
+
+  .shop-links{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px;}
+  .shop-links a{font-family:'JetBrains Mono',monospace;font-size:.66rem;color:var(--gold);
+    border:1px solid var(--line);border-radius:4px;padding:2px 7px;text-decoration:none;white-space:nowrap;}
+  .shop-links a:hover{border-color:var(--gold);color:var(--gold-bright);}
+
+  .shop-settings{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+    padding:14px;margin-bottom:18px;}
+  .shop-note{margin:0 0 12px;font-size:.85rem;color:var(--parchment-dim);line-height:1.45;}
+  .shop-note code{font-family:'JetBrains Mono',monospace;color:var(--gold-bright);}
+  .shop-row{display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap;}
+  .shop-row input[type=text]{padding:8px 10px;font-size:.85rem;}
+  .shop-row .shop-name{flex:0 0 170px;}
+  .shop-row .shop-url{flex:1;min-width:220px;}
+  .shop-actions{display:flex;gap:8px;margin-top:6px;}
+  #importText{width:100%;min-height:130px;background:var(--ink);border:1px solid var(--line);color:var(--parchment);
+    font-family:'JetBrains Mono',monospace;font-size:.8rem;padding:10px;border-radius:5px;resize:vertical;outline:none;}
+  #importText:focus{border-color:var(--gold);}
+  .diff-cols{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+  .diff-ta{width:100%;min-height:200px;background:var(--ink);border:1px solid var(--line);color:var(--parchment);
+    font-family:'JetBrains Mono',monospace;font-size:.8rem;padding:10px;border-radius:5px;resize:vertical;outline:none;margin:4px 0 6px;}
+  .diff-ta:focus{border-color:var(--gold);}
+  .diff-cols input[type=file]{font-size:.75rem;color:var(--parchment-dim);max-width:100%;}
+  .diff-results{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:14px;}
+  .diff-col h3{font-family:'Cinzel',serif;font-size:1rem;margin:0 0 8px;font-weight:600;}
+  .diff-col.rem h3{color:#e07a64;}
+  .diff-col.add h3{color:#8fd1a1;}
+  .diff-group{margin-bottom:12px;}
+  .diff-group h4{font-family:'JetBrains Mono',monospace;font-size:.7rem;text-transform:uppercase;
+    letter-spacing:.06em;color:var(--parchment-dim);margin:0 0 4px;padding-bottom:3px;border-bottom:1px solid var(--line);}
+  .diff-row{display:flex;gap:8px;align-items:baseline;padding:3px 0;font-size:.95rem;}
+  .diff-qty{font-family:'JetBrains Mono',monospace;font-size:.8rem;min-width:28px;}
+  .diff-col.rem .diff-qty{color:#e07a64;}
+  .diff-col.add .diff-qty{color:#8fd1a1;}
+  .diff-meta{font-family:'JetBrains Mono',monospace;font-size:.68rem;color:var(--parchment-dim);margin-left:auto;white-space:nowrap;}
+  .box-row{display:flex;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);cursor:pointer;}
+  .box-row.found{opacity:.45;text-decoration:line-through;}
+  .box-row input{accent-color:var(--gold);width:18px;height:18px;}
+  .box-cn{font-family:'JetBrains Mono',monospace;font-size:.75rem;color:var(--gold);min-width:44px;}
+  .box-meta{margin-left:auto;font-family:'JetBrains Mono',monospace;font-size:.7rem;color:var(--parchment-dim);white-space:nowrap;}
+  .price-note{font-family:'JetBrains Mono',monospace;font-size:.68rem;color:var(--parchment-dim);margin-top:2px;}
+  .price-note .down{color:#8fd1a1;} .price-note .up{color:#e07a64;}
+  #hoverPreview{position:fixed;display:none;width:244px;border-radius:11px;z-index:60;pointer-events:none;
+    box-shadow:0 12px 34px rgba(0,0,0,.6);background:var(--panel);}
+  #hoverPreview.center{left:50%;top:50%;transform:translate(-50%,-50%);width:min(320px,80vw);pointer-events:auto;}
+  body.no-thumbs .thumb{display:none;}
+  .row-thumb{width:34px;border-radius:3px;border:1px solid var(--line);flex-shrink:0;align-self:center;}
+  [data-img]{cursor:zoom-in;}
+  .deck-item{border:1px solid var(--line);border-radius:5px;padding:8px 10px;margin-bottom:8px;background:var(--panel-raised);}
+  .deck-item summary{cursor:pointer;font-size:.95rem;}
+  .deck-item summary span{font-family:'JetBrains Mono',monospace;font-size:.7rem;color:var(--parchment-dim);margin-left:8px;}
+  .deck-cards{columns:2;column-gap:20px;font-size:.82rem;color:var(--parchment-dim);margin:8px 0;}
+  .deck-cards div{break-inside:avoid;}
+  @media (max-width:640px){.deck-cards{columns:1;}}
+  .diff-empty{font-size:.85rem;color:var(--parchment-dim);font-style:italic;}
+  @media (max-width:640px){.diff-cols,.diff-results{grid-template-columns:1fr;}}
+  .import-row{display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin:10px 0;font-size:.85rem;color:var(--parchment-dim);}
+  .import-row label{display:flex;gap:6px;align-items:center;cursor:pointer;}
+  .import-row input[type=file]{font-size:.78rem;color:var(--parchment-dim);}
+
+  .filters-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:18px;}
+  select{
+    background:var(--panel);border:1px solid var(--line);color:var(--parchment);
+    font-family:'JetBrains Mono',monospace;font-size:.78rem;padding:7px 10px;border-radius:5px;
+    outline:none;cursor:pointer;
+  }
+  select:focus{border-color:var(--gold);}
+  .filters-row .filter-label{font-size:.72rem;color:var(--parchment-dim);text-transform:uppercase;
+    letter-spacing:.05em;font-family:'JetBrains Mono',monospace;}
+  .card-price{font-family:'JetBrains Mono',monospace;font-size:.85rem;color:var(--gold);}
+  .card-controls{display:flex;align-items:center;justify-content:space-between;padding:8px 14px;
+    border-top:1px solid var(--line);background:var(--panel-raised);}
+  .qty{display:flex;align-items:center;gap:6px;font-family:'JetBrains Mono',monospace;font-size:.85rem;}
+  .qty button{width:20px;height:20px;border:1px solid var(--line);background:none;color:var(--parchment);
+    border-radius:3px;cursor:pointer;font-size:.85rem;line-height:1;}
+  .icon-btn{background:none;border:none;color:var(--parchment-dim);cursor:pointer;font-size:.8rem;}
+  .icon-btn:hover{color:var(--danger);}
+  .got-toggle{cursor:pointer;color:var(--parchment-dim);font-size:.78rem;display:flex;align-items:center;gap:5px;}
+  .got-toggle input{accent-color:var(--gold);}
+
+  .empty{text-align:center;padding:50px 20px;color:var(--parchment-dim);font-style:italic;border:1px dashed var(--line);
+    border-radius:8px;}
+
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--gold);color:var(--ink);
+    padding:10px 18px;border-radius:6px;font-size:.9rem;font-weight:600;opacity:0;transition:opacity .25s;
+    pointer-events:none; z-index:50;}
+  .toast.show{opacity:1;}
+  ::-webkit-scrollbar{width:8px;}
+  ::-webkit-scrollbar-thumb{background:var(--line);border-radius:4px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="eyebrow">The Wishlist Tome</div>
+    <h1>Cards I Still Need</h1>
+    <div class="sub">Search the Multiverse, pick the printing you want, keep a running tally.</div>
+    <div class="storage-status" id="storageStatus"></div>
+  </header>
+
+  <div class="search-zone">
+    <div class="search-row">
+      <input type="text" id="search" placeholder="Search for a card name…" autocomplete="off">
+    </div>
+    <div id="suggestions" class="suggestions" style="display:none;"></div>
+    <div id="printings" class="printings" style="display:none;"></div>
+  </div>
+
+  <div class="toolbar">
+    <h2 id="countLabel">0 cards wished for</h2>
+    <div class="stats" id="totalCost"></div>
+    <div class="toolbar-actions">
+      <button class="ghost-btn" id="importListBtn">Import list</button>
+      <button class="ghost-btn" id="exportCsvBtn">Export CSV</button>
+      <button class="ghost-btn" id="exportBackupBtn">Download backup</button>
+      <button class="ghost-btn" id="importBackupBtn">Restore backup</button>
+      <input type="file" id="importFileInput" accept="application/json" style="display:none;">
+    </div>
+  </div>
+
+  <div class="filters-row">
+    <span class="filter-label">Sort</span>
+    <select id="sortSelect">
+      <option value="added-desc">Recently added</option>
+      <option value="added-asc">Oldest added</option>
+      <option value="name-asc">Name (A–Z)</option>
+      <option value="name-desc">Name (Z–A)</option>
+      <option value="price-desc">Price (high → low)</option>
+      <option value="price-asc">Price (low → high)</option>
+      <option value="rarity-desc">Rarity (mythic → common)</option>
+    </select>
+    <span class="filter-label">Set</span>
+    <select id="setFilter">
+      <option value="">All sets</option>
+    </select>
+    <label><input type="checkbox" id="hideObtained"> Hide obtained</label>
+    <button class="ghost-btn" id="shopSettingsBtn">Shops</button>
+    <button class="ghost-btn" id="syncBtn">Sync</button>
+    <button class="ghost-btn" id="diffBtn">Deck diff</button>
+    <button class="ghost-btn" id="decksBtn">Decks</button>
+    <button class="ghost-btn" id="collBtn">Collection</button>
+    <button class="ghost-btn" id="boxBtn">Box checklist</button>
+    <button class="ghost-btn" id="refreshBtn">Refresh prices</button>
+    <label><input type="checkbox" id="thumbsToggle" checked> Thumbnails</label>
+  </div>
+
+  <div class="shop-settings" id="decksPanel" style="display:none;">
+    <p class="shop-note">Save the decks you've built so the app knows which cards are already in them. Wishlist cards and card search results then show which decks use a card, so you don't buy what's already sitting in a deck. Paste a deck list (text or CSV export); sideboard and maybeboard lines count like any other card.</p>
+    <div class="shop-row">
+      <input type="text" id="deckFind" class="shop-url" placeholder="Find a card: which decks is it in?" autocomplete="off">
+    </div>
+    <div id="deckFindResult" class="shop-note"></div>
+    <div id="deckList" style="margin:12px 0;"></div>
+    <div class="filter-label">Add or replace a deck</div>
+    <div class="shop-row" style="margin-top:6px;">
+      <input type="text" id="deckName" class="shop-url" placeholder="Deck name" autocomplete="off">
+    </div>
+    <textarea class="diff-ta" id="deckText" style="min-height:130px;" placeholder="1 Sol Ring&#10;1 Counterspell&#10;…"></textarea>
+    <input type="file" id="deckFile" accept=".txt,.csv,text/plain,text/csv" style="font-size:.75rem;color:var(--parchment-dim);">
+    <div class="shop-actions">
+      <button class="ghost-btn" id="deckSaveBtn">Save deck</button>
+      <button class="ghost-btn" id="deckCloseBtn">Close</button>
+    </div>
+    <div class="shop-note" id="deckStatus" style="margin-top:10px;"></div>
+  </div>
+
+  <div class="shop-settings" id="collPanel" style="display:none;">
+    <p class="shop-note">Your collection, tracked by <strong>exact printing</strong>. To upload everything at once, export your collection from Moxfield (or Deckbox, Manabox, or similar) as CSV, then choose the file or paste its contents below. Lines with a set and collector number (like <code>1 Sol Ring (C21) 263</code>, or the Edition and Collector Number columns of a CSV) keep their exact printing; lines with only a name are saved without a printing. Foil and condition are ignored. Marking a wishlist card "got it" adds it here too.</p>
+    <textarea class="diff-ta" id="collText" style="min-height:110px;" placeholder="Paste your collection export here…"></textarea>
+    <input type="file" id="collFile" accept=".txt,.csv,text/plain,text/csv" style="font-size:.75rem;color:var(--parchment-dim);">
+    <div class="shop-actions">
+      <button class="ghost-btn" id="collAddBtn">Add to collection</button>
+      <button class="ghost-btn" id="collReplaceBtn">Replace collection</button>
+      <button class="ghost-btn danger" id="collClearBtn">Clear collection</button>
+      <button class="ghost-btn" id="collCloseBtn">Close</button>
+    </div>
+    <div class="shop-note" id="collStatus" style="margin-top:10px;"></div>
+    <div class="shop-row" style="margin-top:12px;">
+      <input type="text" id="collFind" class="shop-url" placeholder="Search your collection by card name or set code…" autocomplete="off">
+    </div>
+    <div class="shop-note" id="collSummary"></div>
+    <div id="collList"></div>
+  </div>
+
+  <div class="shop-settings" id="boxPanel" style="display:none;">
+    <div class="filter-label" id="boxTitle" style="margin-bottom:8px;"></div>
+    <div id="boxList"></div>
+    <div class="shop-actions" style="margin-top:10px;">
+      <button class="ghost-btn" id="boxApplyBtn">Mark found as got it</button>
+      <button class="ghost-btn" id="boxCloseBtn">Close</button>
+    </div>
+  </div>
+
+  <div class="shop-settings" id="diffPanel" style="display:none;">
+    <p class="shop-note">Paste your current deck list and the updated one (text or CSV export from Moxfield or similar). Cards are compared by name, so the printing listed doesn't matter. Sideboard and maybeboard lines count like any other card, so paste only the board you want compared.</p>
+    <div class="import-row">
+      <span class="filter-label">Current deck from</span>
+      <select id="diffDeckSelect"><option value="">Paste below</option></select>
+      <button class="ghost-btn" id="diffSaveDeckBtn">Save updated list to this deck</button>
+    </div>
+    <div class="diff-cols">
+      <div>
+        <div class="filter-label">Current deck</div>
+        <textarea class="diff-ta" id="diffOld" placeholder="1 Sol Ring&#10;1 Counterspell&#10;…"></textarea>
+        <input type="file" id="diffOldFile" accept=".txt,.csv,text/plain,text/csv">
+      </div>
+      <div>
+        <div class="filter-label">Updated deck</div>
+        <textarea class="diff-ta" id="diffNew" placeholder="1 Sol Ring&#10;1 Arcane Signet&#10;…"></textarea>
+        <input type="file" id="diffNewFile" accept=".txt,.csv,text/plain,text/csv">
+      </div>
+    </div>
+    <div class="import-row">
+      <span class="filter-label">Sort results by</span>
+      <select id="diffSort">
+        <option value="color">Color</option>
+        <option value="type">Type</option>
+        <option value="name">Name</option>
+      </select>
+    </div>
+    <div class="shop-actions">
+      <button class="ghost-btn" id="runDiffBtn">Compare</button>
+      <button class="ghost-btn" id="closeDiffBtn">Close</button>
+    </div>
+    <div class="shop-note" id="diffStatus" style="margin-top:10px;"></div>
+    <div class="diff-results" id="diffResults"></div>
+  </div>
+
+  <div class="shop-settings" id="syncPanel" style="display:none;">
+    <p class="shop-note">Sync keeps your list in a <strong>private gist</strong> on your GitHub account so every browser and device you connect shows the same list. To connect: on GitHub go to Settings → Developer settings → Personal access tokens → Tokens (classic), generate a new token with <strong>only the "gist" permission</strong>, and paste it below. Repeat the paste on each browser or device. The token is stored in that browser only. If two devices change the list at the same time, the most recent change wins.</p>
+    <div class="shop-row">
+      <input type="password" id="ghToken" class="shop-url" placeholder="GitHub token (gist permission)" autocomplete="off">
+      <button class="ghost-btn" id="ghConnectBtn">Connect</button>
+      <button class="ghost-btn" id="ghSyncBtn">Sync now</button>
+      <button class="ghost-btn danger" id="ghDisconnectBtn">Disconnect</button>
+    </div>
+    <div class="shop-note" id="syncStatus" style="margin-top:8px;">Not connected.</div>
+  </div>
+
+  <div class="shop-settings" id="importPanel" style="display:none;">
+    <p class="shop-note">In Moxfield, open your wishlist (or deck or binder), use its Export option, and choose the text or CSV format. Paste the result below or choose the saved file. Lines like <code>1 Lightning Bolt (M10) 146</code> keep their exact printing; plain names work too. Foil flags are ignored.</p>
+    <textarea id="importText" placeholder="Paste your Moxfield export here…"></textarea>
+    <div class="import-row">
+      <input type="file" id="importListFile" accept=".txt,.csv,text/plain,text/csv">
+      <label><input type="radio" name="importMode" value="specific" checked> Keep the printing listed</label>
+      <label><input type="radio" name="importMode" value="any"> Any printing (looks up every set, slower)</label>
+    </div>
+    <div class="shop-actions">
+      <button class="ghost-btn" id="runImportBtn">Import</button>
+      <button class="ghost-btn" id="closeImportBtn">Close</button>
+    </div>
+    <div class="shop-note" id="importStatus" style="margin-top:10px;"></div>
+  </div>
+
+  <div class="shop-settings" id="shopSettings" style="display:none;">
+    <p class="shop-note">Each card gets a search link per shop. These shops don't offer a way for this page to read their live stock, so the links open the shop's own search in a new tab. If a link lands on the wrong page, open a search on the shop's site, copy the address, and paste it here with the card name swapped for <code>{q}</code>.</p>
+    <div id="shopRows"></div>
+    <div class="shop-actions">
+      <button class="ghost-btn" id="addShopBtn">+ Add shop</button>
+      <button class="ghost-btn" id="resetShopsBtn">Reset to defaults</button>
+    </div>
+  </div>
+
+  <div id="grid" class="grid"></div>
+  <div id="emptyState" class="empty" style="display:none;">Your tome is empty. Search above to add your first card.</div>
+</div>
+
+<div class="toast" id="toast"></div>
+<img id="hoverPreview" alt="">
+
+<script>
+const STORAGE_KEY = 'mtg-wishlist-items';
+let wishlist = [];
+let currentPrintings = [];
+let activeSuggestionIndex = -1;
+
+const colorStripe = (colors) => {
+  if(!colors || colors.length === 0) return 'linear-gradient(90deg,#7a7468,#7a7468)';
+  const map = {W:'var(--w)',U:'var(--u)',B:'var(--b)',R:'var(--r)',G:'var(--g)'};
+  if(colors.length === 1) return map[colors[0]] || '#7a7468';
+  const stops = colors.map(c => map[c] || '#7a7468');
+  return `linear-gradient(90deg, ${stops.join(',')})`;
+};
+
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(()=>t.classList.remove('show'), 1800);
+}
+
+// ---------- Storage layer ----------
+// 1) Claude account storage (follows you across browsers/devices when this runs inside Claude)
+// 2) localStorage (this browser only)
+// 3) memory (lost on refresh)
+const Store = {
+  mode: 'memory',
+  mem: {},
+  init(){
+    if(window.storage && typeof window.storage.get === 'function'){
+      this.mode = 'claude';
+    } else {
+      try{
+        localStorage.setItem('__t','1'); localStorage.removeItem('__t');
+        this.mode = 'local';
+      }catch(e){ this.mode = 'memory'; }
+    }
+    const el = document.getElementById('storageStatus');
+    if(el){
+      el.textContent = this.mode === 'claude'
+        ? 'Saved to your Claude account — syncs across browsers and devices'
+        : this.mode === 'local'
+          ? 'Saved in this browser only — use Download backup to move it elsewhere'
+          : 'Not saving (storage unavailable) — use Download backup';
+      el.dataset.mode = this.mode;
+    }
+  },
+  async get(key){
+    try{
+      if(this.mode === 'claude'){
+        const res = await window.storage.get(key, false);
+        return res && res.value ? res.value : null;
+      }
+      if(this.mode === 'local') return localStorage.getItem(key);
+      return this.mem[key] || null;
+    }catch(e){ return null; } // missing keys throw in Claude storage
+  },
+  async set(key, value){
+    if(this.mode === 'claude'){
+      const r = await window.storage.set(key, value, false);
+      if(!r) throw new Error('set failed');
+    } else if(this.mode === 'local'){
+      localStorage.setItem(key, value);
+    } else {
+      this.mem[key] = value;
+    }
+  }
+};
+
+// ---------- Shops ----------
+const SHOPS_KEY = 'mtg-wishlist-shops';
+// {q} is replaced with the URL-encoded card name.
+const DEFAULT_SHOPS = [
+  {name:'HobbyTown Lincoln', url:'https://hobbytownusalincoln.tcgplayerpro.com/search/products?q={q}'},
+  {name:'Collective LNK',    url:'https://collectivelnk.tcgplayerpro.com/search/products?q={q}'}
+];
+const OLD_SHOP_URL = /\/search\/magic\/product\?productLineName=magic&q=\{q\}&view=grid$/;
+let shops = JSON.parse(JSON.stringify(DEFAULT_SHOPS));
+
+async function loadShops(){
+  const raw = await Store.get(SHOPS_KEY);
+  if(raw){
+    try{
+      const parsed = JSON.parse(raw);
+      if(Array.isArray(parsed) && parsed.length){
+        shops = parsed.map(s => ({...s, url: s.url.replace(OLD_SHOP_URL, '/search/products?q={q}')}));
+      }
+    }catch(e){}
+  }
+}
+async function saveShops(){
+  try{ await Store.set(SHOPS_KEY, JSON.stringify(shops)); await touchLocal(); }
+  catch(e){ toast('Could not save shop settings'); }
+}
+function shopUrl(shop, cardName){
+  return shop.url.replace('{q}', encodeURIComponent(cardName).replace(/%20/g, '+'));
+}
+function shortShopName(name){ return name.split(' ')[0]; }
+
+async function loadWishlist(){
+  Store.init();
+  await loadShops();
+  await loadGh();
+  const raw = await Store.get(STORAGE_KEY);
+  try{
+    wishlist = raw ? JSON.parse(raw) : [];
+  }catch(e){
+    wishlist = [];
+  }
+  await loadCollection();
+  await loadDecks();
+  await loadPrefs();
+  renderShopSettings();
+  render();
+  if(gh.token) ghSync();
+}
+
+async function saveWishlist(){
+  try{
+    await Store.set(STORAGE_KEY, JSON.stringify(wishlist));
+    await touchLocal();
+  }catch(e){
+    console.error('Failed to save wishlist', e);
+    toast('Could not save — try again');
+  }
+}
+
+// ---------- Autocomplete ----------
+const searchInput = document.getElementById('search');
+const suggestionsBox = document.getElementById('suggestions');
+const printingsBox = document.getElementById('printings');
+let debounceTimer = null;
+
+searchInput.addEventListener('input', () => {
+  const q = searchInput.value.trim();
+  printingsBox.style.display = 'none';
+  if(debounceTimer) clearTimeout(debounceTimer);
+  if(q.length < 2){
+    suggestionsBox.style.display = 'none';
+    return;
+  }
+  debounceTimer = setTimeout(() => fetchSuggestions(q), 250);
+});
+
+searchInput.addEventListener('keydown', (e) => {
+  const items = suggestionsBox.querySelectorAll('div');
+  if(suggestionsBox.style.display === 'none' || items.length === 0) return;
+  if(e.key === 'ArrowDown'){
+    e.preventDefault();
+    activeSuggestionIndex = Math.min(activeSuggestionIndex+1, items.length-1);
+    updateActiveSuggestion(items);
+  } else if(e.key === 'ArrowUp'){
+    e.preventDefault();
+    activeSuggestionIndex = Math.max(activeSuggestionIndex-1, 0);
+    updateActiveSuggestion(items);
+  } else if(e.key === 'Enter'){
+    e.preventDefault();
+    if(activeSuggestionIndex >= 0 && items[activeSuggestionIndex]){
+      items[activeSuggestionIndex].click();
+    }
+  } else if(e.key === 'Escape'){
+    suggestionsBox.style.display = 'none';
+  }
+});
+
+function updateActiveSuggestion(items){
+  items.forEach(i => i.classList.remove('active'));
+  if(items[activeSuggestionIndex]){
+    items[activeSuggestionIndex].classList.add('active');
+    items[activeSuggestionIndex].scrollIntoView({block:'nearest'});
+  }
+}
+
+async function fetchSuggestions(q){
+  try{
+    const res = await fetch(`https://api.scryfall.com/cards/autocomplete?q=${encodeURIComponent(q)}`);
+    const data = await res.json();
+    const names = data.data || [];
+    activeSuggestionIndex = -1;
+    if(names.length === 0){
+      suggestionsBox.style.display = 'none';
+      return;
+    }
+    suggestionsBox.innerHTML = '';
+    names.slice(0, 12).forEach(name => {
+      const div = document.createElement('div');
+      div.textContent = name;
+      div.addEventListener('click', () => selectCardName(name));
+      suggestionsBox.appendChild(div);
+    });
+    suggestionsBox.style.display = 'block';
+  }catch(e){
+    console.error(e);
+  }
+}
+
+async function selectCardName(name){
+  searchInput.value = name;
+  suggestionsBox.style.display = 'none';
+  printingsBox.style.display = 'block';
+  printingsBox.innerHTML = '<div style="padding:14px;color:var(--parchment-dim);font-style:italic;">Looking up printings…</div>';
+  try{
+    const q = encodeURIComponent(`!"${name}"`);
+    const res = await fetch(`https://api.scryfall.com/cards/search?order=released&dir=desc&unique=prints&q=${q}`);
+    if(!res.ok){
+      printingsBox.innerHTML = '<div style="padding:14px;">No printings found.</div>';
+      return;
+    }
+    const data = await res.json();
+    currentPrintings = data.data || [];
+    renderPrintings(name);
+  }catch(e){
+    console.error(e);
+    printingsBox.innerHTML = '<div style="padding:14px;">Something went wrong looking that card up.</div>';
+  }
+}
+
+function getCardImage(card){
+  if(card.image_uris) return card.image_uris.small;
+  if(card.card_faces && card.card_faces[0].image_uris) return card.card_faces[0].image_uris.small;
+  return '';
+}
+
+function renderPrintings(name){
+  printingsBox.innerHTML = '';
+  const head = document.createElement('div');
+  head.className = 'printings-head';
+  head.innerHTML = `<h3>${currentPrintings.length} printing${currentPrintings.length===1?'':'s'} of ${name}</h3>
+    <button id="closePrintings">close ✕</button>`;
+  printingsBox.appendChild(head);
+  const dn = cardNote(name);
+  if(dn){ const w = document.createElement('div'); w.innerHTML = dn; w.firstChild.style.padding = '0 6px 8px'; printingsBox.appendChild(w.firstChild); }
+  document.getElementById('closePrintings').addEventListener('click', () => {
+    printingsBox.style.display = 'none';
+  });
+
+  // "any printing" option
+  const anyRow = document.createElement('div');
+  anyRow.className = 'print-row any-row';
+  const sample = currentPrintings[0];
+  anyRow.innerHTML = `
+    <img src="${sample ? getCardImage(sample) : ''}" onerror="this.style.visibility='hidden'">
+    <div class="meta"><div class="set-name">Any printing</div><div class="set-code">just track the card, no specific set</div></div>
+    <button class="add-btn">+ Add</button>`;
+  anyRow.querySelector('.add-btn').addEventListener('click', () => addToWishlist(sample, true));
+  printingsBox.appendChild(anyRow);
+
+  currentPrintings.forEach(card => {
+    const row = document.createElement('div');
+    row.className = 'print-row';
+    const price = card.prices && card.prices.usd ? `$${card.prices.usd}` : '—';
+    row.innerHTML = `
+      <img src="${getCardImage(card)}" onerror="this.style.visibility='hidden'">
+      <div class="meta">
+        <div class="set-name">${card.set_name}</div>
+        <div class="set-code">${card.set.toUpperCase()} · #${card.collector_number} · ${card.rarity}${card.released_at ? ' · ' + card.released_at.slice(0,4) : ''}</div>
+      </div>
+      <div class="price">${price}</div>
+      <button class="add-btn">+ Add</button>`;
+    row.querySelector('.add-btn').addEventListener('click', () => addToWishlist(card, false));
+    printingsBox.appendChild(row);
+  });
+}
+
+function addToWishlist(card, anyPrinting){
+  if(!card) return;
+  const item = {
+    id: (crypto.randomUUID ? crypto.randomUUID() : 'id-' + Date.now() + Math.random()),
+    name: card.name,
+    setName: anyPrinting ? 'Any printing' : card.set_name,
+    setCode: anyPrinting ? '' : card.set.toUpperCase(),
+    collectorNumber: anyPrinting ? '' : card.collector_number,
+    image: getCardImage(card),
+    usd: card.prices ? card.prices.usd : null,
+    colors: card.colors || (card.card_faces ? card.card_faces[0].colors : []) || [],
+    rarity: card.rarity || '',
+    qty: 1,
+    obtained: false,
+    addedAt: Date.now(),
+    allSets: anyPrinting ? setsFrom(currentPrintings) : null
+  };
+  wishlist.unshift(item);
+  saveWishlist();
+  render();
+  toast(`Added ${card.name}`);
+  printingsBox.style.display = 'none';
+  searchInput.value = '';
+}
+
+// ---------- Rendering wishlist ----------
+const grid = document.getElementById('grid');
+const emptyState = document.getElementById('emptyState');
+const countLabel = document.getElementById('countLabel');
+const totalCostLabel = document.getElementById('totalCost');
+const hideObtainedToggle = document.getElementById('hideObtained');
+const sortSelect = document.getElementById('sortSelect');
+const setFilterSelect = document.getElementById('setFilter');
+hideObtainedToggle.addEventListener('change', render);
+sortSelect.addEventListener('change', render);
+setFilterSelect.addEventListener('change', render);
+
+const RARITY_RANK = {mythic:4, special:3, bonus:3, rare:3, uncommon:2, common:1};
+
+function itemSetCodes(item){
+  // Every set code this item could plausibly be found in.
+  if(item.allSets && item.allSets.length > 0) return item.allSets.map(s => s.code);
+  if(item.setCode) return [item.setCode];
+  return [];
+}
+
+function rarityBadge(rarity){
+  if(!rarity) return '';
+  const cls = 'rarity-' + rarity.toLowerCase();
+  return `<span class="rarity-badge ${cls}">${rarity}</span>`;
+}
+
+function populateSetFilter(){
+  const prevValue = setFilterSelect.value;
+  const setMap = new Map(); // code -> name
+  wishlist.forEach(item => {
+    if(item.allSets && item.allSets.length > 0){
+      item.allSets.forEach(s => setMap.set(s.code, s.name));
+    } else if(item.setCode){
+      setMap.set(item.setCode, item.setName);
+    }
+  });
+  const sortedSets = [...setMap.entries()].sort((a,b) => a[1].localeCompare(b[1]));
+  setFilterSelect.innerHTML = '<option value="">All sets</option>' +
+    sortedSets.map(([code,name]) => `<option value="${code}">${name} (${code})</option>`).join('');
+  if(setMap.has(prevValue)) setFilterSelect.value = prevValue;
+}
+
+function sortItems(items, mode){
+  const copy = [...items];
+  switch(mode){
+    case 'name-asc': return copy.sort((a,b) => a.name.localeCompare(b.name));
+    case 'name-desc': return copy.sort((a,b) => b.name.localeCompare(a.name));
+    case 'price-desc': return copy.sort((a,b) => (parseFloat(b.usd)||0) - (parseFloat(a.usd)||0));
+    case 'price-asc': return copy.sort((a,b) => (parseFloat(a.usd)||0) - (parseFloat(b.usd)||0));
+    case 'rarity-desc': return copy.sort((a,b) => (RARITY_RANK[b.rarity]||0) - (RARITY_RANK[a.rarity]||0) || a.name.localeCompare(b.name));
+    case 'added-asc': return copy.sort((a,b) => a.addedAt - b.addedAt);
+    default: return copy.sort((a,b) => b.addedAt - a.addedAt); // added-desc
+  }
+}
+
+function render(){
+  populateSetFilter();
+
+  const hideObtained = hideObtainedToggle.checked;
+  const setFilter = setFilterSelect.value;
+
+  let visible = hideObtained ? wishlist.filter(i => !i.obtained) : [...wishlist];
+  if(setFilter){
+    visible = visible.filter(i => itemSetCodes(i).includes(setFilter));
+  }
+  visible = sortItems(visible, sortSelect.value);
+
+  grid.innerHTML = '';
+  emptyState.style.display = wishlist.length === 0 ? 'block' : 'none';
+
+  visible.forEach(item => {
+    const card = document.createElement('div');
+    card.className = 'card' + (item.obtained ? ' obtained' : '');
+    const priceTotal = item.usd ? (parseFloat(item.usd) * item.qty).toFixed(2) : null;
+    const hasAllSets = item.allSets && item.allSets.length > 0;
+    const setLine = hasAllSets
+      ? `<span class="set-list-toggle">Printed in ${item.allSets.length} sets — tap to see which</span>`
+      : `${item.setName}${item.setCode ? ' · ' + item.setCode : ''}${item.collectorNumber ? ' #' + item.collectorNumber : ''}`;
+    const fullList = hasAllSets
+      ? `<div class="full-set-list">${item.allSets.map(s => `<span title="${s.name}">${s.code}${s.year ? ' \''+s.year.slice(2) : ''}</span>`).join('')}</div>`
+      : '';
+    card.innerHTML = `
+      <div class="card-stripe" style="background:${colorStripe(item.colors)}"></div>
+      <div class="card-body">
+        <img class="thumb" data-img="${item.image || ''}" src="${item.image || ''}" onerror="this.style.visibility='hidden'">
+        <div class="card-info">
+          ${rarityBadge(item.rarity)}
+          <div class="card-name" data-img="${item.image || ''}">${item.name}</div>
+          <div class="card-set">${setLine}${fullList}</div>
+          <div class="card-price">${item.usd ? `$${item.usd} ea${item.qty>1 ? ' · $'+priceTotal+' total' : ''}` : 'price unknown'}</div>
+          ${priceNote(item)}
+          ${cardNote(item.name, item)}
+          <div class="shop-links">${shops.map(s => `<a href="${shopUrl(s, item.name).replace(/"/g,'%22')}" target="_blank" rel="noopener noreferrer">${shortShopName(s.name)} ↗</a>`).join('')}</div>
+        </div>
+      </div>
+      <div class="card-controls">
+        <div class="qty">
+          <button class="dec">−</button>
+          <span>${item.qty}</span>
+          <button class="inc">+</button>
+        </div>
+        <label class="got-toggle"><input type="checkbox" class="obtained-cb" ${item.obtained ? 'checked':''}> got it</label>
+        <button class="icon-btn remove">remove</button>
+      </div>`;
+    card.querySelector('.inc').addEventListener('click', () => updateQty(item.id, 1));
+    card.querySelector('.dec').addEventListener('click', () => updateQty(item.id, -1));
+    card.querySelector('.obtained-cb').addEventListener('change', (e) => toggleObtained(item.id, e.target.checked));
+    card.querySelector('.remove').addEventListener('click', () => removeItem(item.id));
+    if(hasAllSets){
+      const toggle = card.querySelector('.set-list-toggle');
+      const list = card.querySelector('.full-set-list');
+      toggle.addEventListener('click', () => list.classList.toggle('show'));
+    }
+    grid.appendChild(card);
+  });
+
+  countLabel.textContent = setFilter
+    ? `${visible.length} of ${wishlist.length} cards shown`
+    : `${wishlist.length} card${wishlist.length===1?'':'s'} wished for`;
+  const total = wishlist.filter(i=>!i.obtained).reduce((sum,i) => sum + (i.usd ? parseFloat(i.usd)*i.qty : 0), 0);
+  totalCostLabel.textContent = total > 0 ? `~$${total.toFixed(2)} to go` : '';
+}
+
+function updateQty(id, delta){
+  const item = wishlist.find(i => i.id === id);
+  if(!item) return;
+  item.qty = Math.max(1, item.qty + delta);
+  saveWishlist();
+  render();
+}
+
+function toggleObtained(id, val){
+  const item = wishlist.find(i => i.id === id);
+  if(!item) return;
+  item.obtained = val;
+  adjustCollection(itemToEntry(item), val ? item.qty : -item.qty);
+  saveWishlist();
+  render();
+}
+
+function removeItem(id){
+  wishlist = wishlist.filter(i => i.id !== id);
+  saveWishlist();
+  render();
+}
+
+// ---------- Export / Backup / Restore ----------
+function downloadFile(filename, content, mime){
+  const blob = new Blob([content], {type: mime});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function csvEscape(val){
+  if(val === null || val === undefined) return '';
+  const str = String(val);
+  if(/[",\n]/.test(str)) return '"' + str.replace(/"/g, '""') + '"';
+  return str;
+}
+
+function exportCSV(){
+  if(wishlist.length === 0){
+    toast('Nothing to export yet');
+    return;
+  }
+  const headers = ['Name','Rarity','Set Name','Set Code','Collector Number','All Sets Printed In','Quantity','Price (USD)','Total (USD)','Obtained','Date Added'];
+  const rows = wishlist.map(i => [
+    i.name,
+    i.rarity || '',
+    i.setName,
+    i.setCode,
+    i.collectorNumber,
+    i.allSets ? i.allSets.map(s => s.code).join(' / ') : '',
+    i.qty,
+    i.usd || '',
+    i.usd ? (parseFloat(i.usd) * i.qty).toFixed(2) : '',
+    i.obtained ? 'Yes' : 'No',
+    new Date(i.addedAt).toISOString().slice(0,10)
+  ]);
+  const csv = [headers, ...rows].map(row => row.map(csvEscape).join(',')).join('\n');
+  downloadFile(`mtg-wishlist-${new Date().toISOString().slice(0,10)}.csv`, csv, 'text/csv');
+  toast('CSV downloaded');
+}
+
+function exportBackup(){
+  const payload = {
+    type: 'mtg-wishlist-backup',
+    exportedAt: new Date().toISOString(),
+    items: wishlist
+  };
+  downloadFile(`mtg-wishlist-backup-${new Date().toISOString().slice(0,10)}.json`, JSON.stringify(payload, null, 2), 'application/json');
+  toast('Backup downloaded');
+}
+
+function importBackup(file){
+  const reader = new FileReader();
+  reader.onload = async (e) => {
+    try{
+      const parsed = JSON.parse(e.target.result);
+      const items = Array.isArray(parsed) ? parsed : parsed.items;
+      if(!Array.isArray(items)) throw new Error('bad format');
+      const merge = wishlist.length > 0
+        ? confirm(`You have ${wishlist.length} cards already. Click OK to MERGE the backup in, or Cancel to REPLACE your current list with the backup.`)
+        : true;
+      if(merge){
+        const existingIds = new Set(wishlist.map(i => i.id));
+        items.forEach(i => { if(!existingIds.has(i.id)) wishlist.push(i); });
+      } else {
+        wishlist = items;
+      }
+      await saveWishlist();
+      render();
+      toast(`Restored ${items.length} card${items.length===1?'':'s'} from backup`);
+    }catch(err){
+      console.error(err);
+      toast('That file doesn\'t look like a valid backup');
+    }
+  };
+  reader.readAsText(file);
+}
+
+document.getElementById('exportCsvBtn').addEventListener('click', exportCSV);
+document.getElementById('exportBackupBtn').addEventListener('click', exportBackup);
+document.getElementById('importBackupBtn').addEventListener('click', () => {
+  document.getElementById('importFileInput').click();
+});
+document.getElementById('importFileInput').addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  if(file) importBackup(file);
+  e.target.value = '';
+});
+
+document.addEventListener('click', (e) => {
+  if(!e.target.closest('.search-zone')){
+    suggestionsBox.style.display = 'none';
+  }
+});
+
+// ---------- GitHub gist sync ----------
+const GH_KEY = 'mtg-wishlist-gh';
+const STAMP_KEY = 'mtg-wishlist-updated';
+const GH_FILE = 'mtg-wishlist.json';
+const COLL_FILE = 'mtg-wishlist-collection.json';
+const COLLSTAMP_KEY = 'mtg-wishlist-coll-stamp';
+let gh = {token:'', gistId:'', collGistId:''};
+let localStamp = 0, collStamp = 0, lastSyncAt = 0;
+let pushTimer = null, ghBusy = false, ghDirty = false;
+
+function setSyncStatus(msg){
+  const el = document.getElementById('syncStatus');
+  if(el) el.textContent = msg;
+}
+function markSynced(){
+  lastSyncAt = Date.now();
+  const t = new Date().toLocaleTimeString([], {hour:'numeric', minute:'2-digit'});
+  setSyncStatus(`Connected. Last synced ${t}.`);
+  const el = document.getElementById('storageStatus');
+  if(el){ el.textContent = `Synced with your GitHub gist · last sync ${t}`; el.dataset.mode = 'claude'; }
+}
+
+async function loadGh(){
+  const raw = await Store.get(GH_KEY);
+  if(raw){ try{ gh = JSON.parse(raw); }catch(e){} }
+  try{ if(await Store.get('mtg-wishlist-gsync')) await Store.set('mtg-wishlist-gsync', ''); }catch(e){} // drop old Google settings
+  localStamp = parseInt(await Store.get(STAMP_KEY), 10) || 0;
+  collStamp = parseInt(await Store.get(COLLSTAMP_KEY), 10) || 0;
+  if(gh.token) setSyncStatus('Connected. Syncing…');
+}
+async function saveGh(){ try{ await Store.set(GH_KEY, JSON.stringify(gh)); }catch(e){} }
+
+async function touchLocal(){
+  localStamp = Date.now();
+  try{ await Store.set(STAMP_KEY, String(localStamp)); }catch(e){}
+  if(gh.token){
+    clearTimeout(pushTimer);
+    pushTimer = setTimeout(ghSync, 1500);
+  }
+}
+
+async function ghFetch(url, opts = {}, allow404 = false){
+  const res = await fetch(url, {...opts, headers: {
+    'Authorization': 'Bearer ' + gh.token,
+    'Accept': 'application/vnd.github+json',
+    ...(opts.headers || {})
+  }});
+  if(res.status === 404 && allow404) return res;
+  if(res.status === 401 || res.status === 403) throw new Error('GitHub refused the request. Check the token has the "gist" permission (or you may be rate limited).');
+  if(res.status === 404) throw new Error('GitHub returned 404.');
+  if(!res.ok) throw new Error('GitHub returned ' + res.status);
+  return res;
+}
+
+async function ghFindGist(){
+  const res = await ghFetch('https://api.github.com/gists?per_page=100');
+  const list = await res.json();
+  const g = list.find(x => x.files && x.files[GH_FILE]);
+  return g ? g.id : '';
+}
+
+async function ghRead(){
+  const res = await ghFetch(`https://api.github.com/gists/${gh.gistId}`, {}, true);
+  if(res.status === 404){ gh.gistId = ''; await saveGh(); return null; }
+  const g = await res.json();
+  const f = g.files && g.files[GH_FILE];
+  if(!f) return null;
+  let content = f.content;
+  if(f.truncated){
+    const r = await fetch(f.raw_url);
+    content = await r.text();
+  }
+  return JSON.parse(content);
+}
+
+async function ghPutGist(id, file, content, description){
+  const headers = {'Content-Type': 'application/json'};
+  if(id){
+    const res = await ghFetch(`https://api.github.com/gists/${id}`, {method: 'PATCH', headers, body: JSON.stringify({files: {[file]: {content}}})}, true);
+    if(res.status !== 404) return id;
+  }
+  const res = await ghFetch('https://api.github.com/gists', {method: 'POST', headers,
+    body: JSON.stringify({description, public: false, files: {[file]: {content}}})});
+  return (await res.json()).id;
+}
+
+// The collection lives in its own gist so wishlist edits don't re-upload thousands of cards.
+async function ghReadColl(id){
+  if(!id) return null;
+  const res = await ghFetch(`https://api.github.com/gists/${id}`, {}, true);
+  if(res.status === 404) return null;
+  const g = await res.json();
+  const f = g.files && g.files[COLL_FILE];
+  if(!f) return null;
+  let content = f.content;
+  if(f.truncated){ const r = await fetch(f.raw_url); content = await r.text(); }
+  const c = JSON.parse(content);
+  return c && typeof c === 'object' ? c : null;
+}
+
+async function ghWrite(writeColl){
+  if(writeColl && collStamp > 0){
+    gh.collGistId = await ghPutGist(gh.collGistId, COLL_FILE, JSON.stringify(collection), 'MTG collection (synced by Wishlist Tome)');
+    await saveGh();
+  }
+  const payload = {type:'mtg-wishlist-sync', updatedAt: localStamp, collStamp, collGistId: gh.collGistId, items: wishlist, shops, decks};
+  gh.gistId = await ghPutGist(gh.gistId, GH_FILE, JSON.stringify(payload), 'MTG wishlist (synced by Wishlist Tome)');
+  await saveGh();
+}
+
+async function pullColl(remote){
+  const id = remote.collGistId || gh.collGistId;
+  const c = await ghReadColl(id);
+  if(!c) return;
+  gh.collGistId = id; await saveGh();
+  collection = c; collStamp = remote.collStamp || Date.now(); ownedIdx = null;
+  await Store.set(COLL_KEY, JSON.stringify(collection));
+  await Store.set(COLLSTAMP_KEY, String(collStamp));
+  renderCollection(); render();
+}
+
+function mergeCollections(a, b){
+  const m = {...a};
+  Object.entries(b).forEach(([k, e]) => { m[k] = m[k] ? {...m[k], qty: Math.max(m[k].qty, e.qty)} : e; });
+  return m;
+}
+
+const keyOf = i => [i.name, i.setCode, i.collectorNumber, i.allSets ? 'any' : ''].join('|');
+function mergeLists(a, b){
+  const m = new Map();
+  [...a, ...b].forEach(i => {
+    const k = keyOf(i), ex = m.get(k);
+    if(!ex) m.set(k, {...i}); else ex.qty = Math.max(ex.qty, i.qty);
+  });
+  return [...m.values()];
+}
+
+async function adoptRemote(remote, skipColl){
+  wishlist = Array.isArray(remote.items) ? remote.items : [];
+  if(Array.isArray(remote.shops) && remote.shops.length) shops = remote.shops;
+  if(Array.isArray(remote.decks)){ decks = remote.decks; deckIdx = null; await Store.set(DECKS_KEY, JSON.stringify(decks)); renderDecks(); }
+  if(!skipColl){
+    if(remote.owned && typeof remote.owned === 'object' && !remote.collStamp){   // very old sync format
+      collection = migrateOwned(remote.owned); collStamp = Date.now(); ownedIdx = null;
+      await Store.set(COLL_KEY, JSON.stringify(collection)); await Store.set(COLLSTAMP_KEY, String(collStamp));
+      renderCollection();
+    } else if((remote.collStamp || 0) > collStamp){
+      await pullColl(remote);
+    }
+  }
+  localStamp = remote.updatedAt || Date.now();
+  await Store.set(STORAGE_KEY, JSON.stringify(wishlist));
+  await Store.set(SHOPS_KEY, JSON.stringify(shops));
+  await Store.set(STAMP_KEY, String(localStamp));
+  renderShopSettings();
+  render();
+}
+
+async function ghSync(){
+  if(!gh.token) return;
+  if(ghBusy){ ghDirty = true; return; }
+  ghBusy = true;
+  try{
+    if(!gh.gistId){ gh.gistId = await ghFindGist(); await saveGh(); }
+    const remote = gh.gistId ? await ghRead() : null;
+    if(remote && (remote.updatedAt || 0) > localStamp){
+      await adoptRemote(remote);
+    } else if(!remote || localStamp > (remote.updatedAt || 0)){
+      if(!localStamp){ localStamp = Date.now(); await Store.set(STAMP_KEY, String(localStamp)); }
+      if(remote && (remote.collStamp || 0) > collStamp) await pullColl(remote);
+      await ghWrite(collStamp > 0 && (!remote || collStamp > (remote.collStamp || 0) || !gh.collGistId));
+    }
+    markSynced();
+  }catch(err){
+    console.error(err);
+    setSyncStatus(err instanceof TypeError
+      ? "Couldn't reach GitHub (network error). Sync will retry on the next change."
+      : err.message);
+  }finally{
+    ghBusy = false;
+    if(ghDirty){ ghDirty = false; ghSync(); }
+  }
+}
+
+async function connectGh(token){
+  const t = token.trim();
+  if(!t){ setSyncStatus('Paste a token first.'); return; }
+  gh = {token: t, gistId: '', collGistId: ''};
+  setSyncStatus('Connecting…');
+  try{
+    gh.gistId = await ghFindGist();
+    const remote = gh.gistId ? await ghRead() : null;
+    let choice = 'merge';
+    if(remote && Array.isArray(remote.items)){
+      if(wishlist.length && remote.items.length){
+        choice = confirm(`This browser has ${wishlist.length} cards and your GitHub copy has ${remote.items.length}.\n\nOK = merge them together.\nCancel = replace this browser's data with the GitHub copy.`) ? 'merge' : 'replace';
+        if(choice === 'merge'){
+          wishlist = mergeLists(remote.items, wishlist);
+          localStamp = Date.now();
+          await Store.set(STORAGE_KEY, JSON.stringify(wishlist));
+          await Store.set(STAMP_KEY, String(localStamp));
+          render();
+        } else {
+          await adoptRemote(remote, true);
+        }
+      } else if(remote.items.length){
+        await adoptRemote(remote, true);
+      } else if(wishlist.length){
+        localStamp = Date.now();
+        await Store.set(STAMP_KEY, String(localStamp));
+      }
+      if((remote.collStamp || 0) > 0){
+        if(choice === 'replace' || !Object.keys(collection).length){
+          collStamp = 0;
+          await pullColl(remote);
+        } else {
+          const rc = await ghReadColl(remote.collGistId);
+          if(rc){
+            gh.collGistId = remote.collGistId;
+            collection = mergeCollections(rc, collection); collStamp = Date.now(); ownedIdx = null;
+            await Store.set(COLL_KEY, JSON.stringify(collection)); await Store.set(COLLSTAMP_KEY, String(collStamp));
+            localStamp = Date.now(); await Store.set(STAMP_KEY, String(localStamp));
+            renderCollection(); render();
+          }
+        }
+      }
+    }
+    await saveGh();
+    document.getElementById('ghToken').value = '';
+    await ghSync();
+  }catch(err){
+    console.error(err);
+    gh = {token:'', gistId:'', collGistId:''};
+    setSyncStatus(err instanceof TypeError ? "Couldn't reach GitHub (network error)." : err.message);
+  }
+}
+
+async function disconnectGh(){
+  gh = {token:'', gistId:'', collGistId:''};
+  clearTimeout(pushTimer);
+  await saveGh();
+  setSyncStatus('Not connected. Your list stays in this browser; the gist on GitHub is untouched.');
+  Store.init();
+}
+
+document.getElementById('syncBtn').addEventListener('click', () => {
+  const p = document.getElementById('syncPanel');
+  p.style.display = p.style.display === 'none' ? 'block' : 'none';
+});
+document.getElementById('ghConnectBtn').addEventListener('click', () => connectGh(document.getElementById('ghToken').value));
+document.getElementById('ghSyncBtn').addEventListener('click', () => {
+  if(!gh.token){ setSyncStatus('Not connected yet. Paste a token and click Connect.'); return; }
+  setSyncStatus('Syncing…'); ghSync();
+});
+document.getElementById('ghDisconnectBtn').addEventListener('click', disconnectGh);
+document.addEventListener('visibilitychange', () => {
+  if(document.visibilityState === 'visible' && gh.token && Date.now() - lastSyncAt > 30000) ghSync();
+});
+
+// ---------- Import from Moxfield export ----------
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const normName = s => String(s||'').toLowerCase().replace(/\s+/g,' ').trim();
+const frontFace = s => normName(String(s||'').split('//')[0]);
+
+function parseCSV(text){
+  const rows = []; let row = [], field = '', inQ = false;
+  for(let i=0;i<text.length;i++){
+    const c = text[i];
+    if(inQ){
+      if(c === '"' && text[i+1] === '"'){ field += '"'; i++; }
+      else if(c === '"') inQ = false;
+      else field += c;
+    } else if(c === '"') inQ = true;
+    else if(c === ','){ row.push(field); field = ''; }
+    else if(c === '\n' || c === '\r'){
+      if(c === '\r' && text[i+1] === '\n') i++;
+      row.push(field); field = ''; if(row.some(x => x !== '')) rows.push(row); row = [];
+    } else field += c;
+  }
+  row.push(field); if(row.some(x => x !== '')) rows.push(row);
+  return rows;
+}
+
+function parseImportText(text){
+  text = String(text).replace(/^\ufeff/, '');
+  const entries = [];
+  const firstLine = (text.split(/\r?\n/).find(l => l.trim()) || '');
+  if(/,/.test(firstLine) && /\bname\b/i.test(firstLine) && /(count|quantity|qty)/i.test(firstLine)){
+    const rows = parseCSV(text);
+    const header = rows[0].map(h => h.trim().toLowerCase());
+    const pick = (...names) => { for(const n of names){ const i = header.indexOf(n); if(i >= 0) return i; } return -1; };
+    const iCount = pick('count', 'quantity', 'qty'), iName = pick('name');
+    const iEd = pick('edition', 'set code', 'set'), iCn = pick('collector number', 'card number', 'number');
+    rows.slice(1).forEach(r => {
+      const name = (r[iName] || '').trim();
+      if(!name) return;
+      entries.push({
+        qty: parseInt(r[iCount], 10) || 1, name,
+        set: iEd >= 0 ? (r[iEd] || '').trim().toLowerCase() : '',
+        cn: iCn >= 0 ? (r[iCn] || '').trim() : ''
+      });
+    });
+    return entries;
+  }
+  const lineRe = /^\s*(?:(\d+)\s*x?\s+)?(.+?)(?:\s+\(([A-Za-z0-9]{2,6})\)(?:\s+([^\s*]+))?)?(?:\s+\*[A-Za-z]+\*)*\s*$/;
+  text.split(/\r?\n/).forEach(line => {
+    const t = line.trim();
+    if(!t || t.startsWith('//') || t.startsWith('#')) return;
+    if(/:$/.test(t) || /^(deck|sideboard|commander|companion|maybeboard|mainboard)$/i.test(t)) return;
+    const m = t.match(lineRe);
+    if(!m) return;
+    entries.push({qty: parseInt(m[1], 10) || 1, name: m[2].trim(), set: (m[3] || '').toLowerCase(), cn: m[4] || ''});
+  });
+  return entries;
+}
+
+async function scryfallCollection(identifiers){
+  try{
+    const res = await fetch('https://api.scryfall.com/cards/collection', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json', 'Accept': 'application/json'},
+      body: JSON.stringify({identifiers})
+    });
+    if(!res.ok) throw new Error('Scryfall returned ' + res.status);
+    return (await res.json()).data || [];
+  }catch(err){
+    // Network-level failure (e.g. blocked batch request): fall back to one simple GET per card.
+    if(!(err instanceof TypeError)) throw err;
+    return await collectionViaGet(identifiers);
+  }
+}
+
+async function collectionViaGet(identifiers){
+  const out = [];
+  for(const id of identifiers){
+    const url = id.set
+      ? `https://api.scryfall.com/cards/${encodeURIComponent(id.set)}/${encodeURIComponent(id.collector_number)}`
+      : `https://api.scryfall.com/cards/named?exact=${encodeURIComponent(id.name)}`;
+    const res = await fetch(url, {headers: {'Accept': 'application/json'}});
+    if(res.ok) out.push(await res.json());
+    else if(res.status !== 404) throw new Error('Scryfall returned ' + res.status);
+    await sleep(110);
+  }
+  return out;
+}
+
+function matchCard(entry, cards, useSet){
+  if(useSet){
+    return cards.find(c => c.set === entry.set && String(c.collector_number) === String(entry.cn));
+  }
+  const n = normName(entry.name), f = frontFace(entry.name);
+  return cards.find(c => normName(c.name) === n) || cards.find(c => frontFace(c.name) === f);
+}
+
+async function resolveEntries(entries, setStatus){
+  const resolved = new Array(entries.length).fill(null);
+  const needName = [];
+  const withSet = entries.map((e,i) => ({e,i})).filter(x => x.e.set && x.e.cn);
+  entries.forEach((e,i) => { if(!(e.set && e.cn)) needName.push({e,i}); });
+
+  for(let s = 0; s < withSet.length; s += 75){
+    const chunk = withSet.slice(s, s+75);
+    setStatus(`Matching printings… ${Math.min(s+75, withSet.length)} of ${withSet.length}`);
+    const cards = await scryfallCollection(chunk.map(x => ({set: x.e.set, collector_number: x.e.cn})));
+    chunk.forEach(x => {
+      const c = matchCard(x.e, cards, true);
+      if(c) resolved[x.i] = c; else needName.push(x);
+    });
+    await sleep(120);
+  }
+  for(let s = 0; s < needName.length; s += 75){
+    const chunk = needName.slice(s, s+75);
+    setStatus(`Matching names… ${Math.min(s+75, needName.length)} of ${needName.length}`);
+    const cards = await scryfallCollection(chunk.map(x => ({name: x.e.name})));
+    chunk.forEach(x => { const c = matchCard(x.e, cards, false); if(c) resolved[x.i] = c; });
+    await sleep(120);
+  }
+  return resolved;
+}
+
+function makeItem(card, qty, printings, addedAt){
+  const any = !!printings;
+  const base = any ? printings[0] : card;
+  return {
+    id: (crypto.randomUUID ? crypto.randomUUID() : 'id-' + Date.now() + Math.random()),
+    name: base.name,
+    setName: any ? 'Any printing' : base.set_name,
+    setCode: any ? '' : base.set.toUpperCase(),
+    collectorNumber: any ? '' : base.collector_number,
+    image: getCardImage(base),
+    usd: base.prices ? base.prices.usd : null,
+    colors: base.colors || (base.card_faces ? base.card_faces[0].colors : []) || [],
+    rarity: base.rarity || '',
+    qty, obtained: false, addedAt,
+    allSets: any ? setsFrom(printings) : null
+  };
+}
+
+async function fetchPrintingsByName(name){
+  const q = encodeURIComponent(`!"${name}"`);
+  const res = await fetch(`https://api.scryfall.com/cards/search?order=released&dir=desc&unique=prints&q=${q}`);
+  if(!res.ok) return null;
+  return (await res.json()).data || null;
+}
+
+let importRunning = false;
+async function runImport(text){
+  if(importRunning) return;
+  const statusEl = document.getElementById('importStatus');
+  const setStatus = msg => { statusEl.textContent = msg; };
+  const entries = parseImportText(text);
+  if(entries.length === 0){ setStatus('No cards found in that text.'); return; }
+  importRunning = true;
+  const anyMode = document.querySelector('input[name="importMode"]:checked').value === 'any';
+  try{
+    setStatus(`Found ${entries.length} lines. Matching with Scryfall…`);
+    const resolved = await resolveEntries(entries, setStatus);
+    const printingsCache = new Map();
+    const base = Date.now();
+    let added = 0, merged = 0;
+    const missing = [];
+
+    for(let i = 0; i < entries.length; i++){
+      const e = entries[i], card = resolved[i];
+      if(!card){ missing.push(e.name); continue; }
+      let printings = null;
+      if(anyMode){
+        if(!printingsCache.has(card.name)){
+          setStatus(`Looking up printings… ${i+1} of ${entries.length} (${card.name})`);
+          let p = null;
+          try{ p = await fetchPrintingsByName(card.name); }catch(err){}
+          printingsCache.set(card.name, p && p.length ? p : [card]);
+          await sleep(120);
+        }
+        printings = printingsCache.get(card.name);
+      }
+      const probe = makeItem(card, e.qty, printings, base - i);
+      const existing = wishlist.find(w => w.name === probe.name && w.setCode === probe.setCode &&
+        w.collectorNumber === probe.collectorNumber && !!w.allSets === !!probe.allSets);
+      if(existing){ existing.qty += e.qty; merged++; }
+      else { wishlist.push(probe); added++; }
+    }
+    await saveWishlist();
+    render();
+    let msg = `Done: ${added} added, ${merged} merged into existing cards.`;
+    if(missing.length) msg += ` Not found (${missing.length}): ${[...new Set(missing)].slice(0,15).join('; ')}${missing.length > 15 ? '…' : ''}`;
+    setStatus(msg);
+    toast(`Imported ${added + merged} cards`);
+  }catch(err){
+    console.error(err);
+    if(err instanceof TypeError){
+      setStatus("Couldn't reach Scryfall (network error). If card search is also not working, this page is being blocked from making outside requests; try opening the downloaded file directly in your browser. Nothing was imported.");
+    } else {
+      setStatus('Import failed: ' + err.message + '. Nothing was imported; try again.');
+    }
+  }finally{
+    importRunning = false;
+  }
+}
+
+document.getElementById('importListBtn').addEventListener('click', () => {
+  const p = document.getElementById('importPanel');
+  p.style.display = p.style.display === 'none' ? 'block' : 'none';
+});
+document.getElementById('closeImportBtn').addEventListener('click', () => {
+  document.getElementById('importPanel').style.display = 'none';
+});
+document.getElementById('importListFile').addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = () => { document.getElementById('importText').value = reader.result; };
+  reader.readAsText(file);
+  e.target.value = '';
+});
+document.getElementById('runImportBtn').addEventListener('click', () => {
+  runImport(document.getElementById('importText').value);
+});
+
+// ---------- Deck diff ----------
+const COLOR_NAMES = {W:'White', U:'Blue', B:'Black', R:'Red', G:'Green'};
+const COLOR_ORDER = ['White','Blue','Black','Red','Green','Multicolor','Colorless','Land','Unknown'];
+const TYPE_ORDER = ['Creature','Planeswalker','Battle','Instant','Sorcery','Artifact','Enchantment','Land','Other','Unknown'];
+const MAIN_TYPES = ['Creature','Planeswalker','Battle','Instant','Sorcery','Artifact','Enchantment'];
+
+function cardTypeGroup(card){
+  if(!card) return 'Unknown';
+  const tl = String(card.type_line || (card.card_faces && card.card_faces[0].type_line) || '').split('//')[0];
+  if(/\bLand\b/.test(tl)) return 'Land';
+  for(const t of MAIN_TYPES) if(tl.includes(t)) return t;
+  return 'Other';
+}
+function cardColorGroup(card){
+  if(!card) return 'Unknown';
+  if(cardTypeGroup(card) === 'Land') return 'Land';
+  const cols = card.colors || (card.card_faces && card.card_faces[0].colors) || [];
+  if(cols.length > 1) return 'Multicolor';
+  if(cols.length === 1) return COLOR_NAMES[cols[0]] || 'Colorless';
+  return 'Colorless';
+}
+
+// Pure: compare two lists of {qty,name} entries by card name.
+function computeDiff(oldEntries, newEntries, nameToCard){
+  const build = entries => {
+    const m = new Map();
+    entries.forEach(e => {
+      const card = nameToCard.get(normName(e.name)) || null;
+      const key = normName(card ? card.name : e.name);
+      const ex = m.get(key);
+      if(ex) ex.qty += e.qty; else m.set(key, {name: card ? card.name : e.name, qty: e.qty, card});
+    });
+    return m;
+  };
+  const a = build(oldEntries), b = build(newEntries);
+  const add = [], remove = [], unresolved = new Set();
+  new Set([...a.keys(), ...b.keys()]).forEach(k => {
+    const o = a.get(k), n = b.get(k);
+    const delta = (n ? n.qty : 0) - (o ? o.qty : 0);
+    const ref = n || o;
+    if(!ref.card) unresolved.add(ref.name);
+    if(delta === 0) return;
+    const row = {name: ref.name, qty: Math.abs(delta), type: cardTypeGroup(ref.card), color: cardColorGroup(ref.card), card: ref.card};
+    (delta > 0 ? add : remove).push(row);
+  });
+  return {add, remove, unresolved: [...unresolved]};
+}
+
+// Pure: group rows by color or type (or a single flat group for name).
+function groupDiffRows(rows, mode){
+  const byName = (x, y) => x.name.localeCompare(y.name);
+  if(mode === 'name') return [{label: '', rows: [...rows].sort(byName)}];
+  const field = mode === 'type' ? 'type' : 'color';
+  const order = mode === 'type' ? TYPE_ORDER : COLOR_ORDER;
+  return order
+    .map(label => ({label, rows: rows.filter(r => r[field] === label).sort(byName)}))
+    .filter(g => g.rows.length);
+}
+
+let diffResult = null;
+
+function renderDiff(){
+  const box = document.getElementById('diffResults');
+  box.innerHTML = '';
+  if(!diffResult) return;
+  const mode = document.getElementById('diffSort').value;
+  [['rem', 'Remove', diffResult.remove, '−'], ['add', 'Add', diffResult.add, '+']].forEach(([cls, title, rows, sign]) => {
+    const col = document.createElement('div');
+    col.className = 'diff-col ' + cls;
+    const total = rows.reduce((s, r) => s + r.qty, 0);
+    const h = document.createElement('h3');
+    h.textContent = `${title} (${total} card${total === 1 ? '' : 's'})`;
+    col.appendChild(h);
+    if(!rows.length){
+      const empty = document.createElement('div');
+      empty.className = 'diff-empty';
+      empty.textContent = 'Nothing.';
+      col.appendChild(empty);
+    }
+    groupDiffRows(rows, mode).forEach(g => {
+      const wrap = document.createElement('div');
+      wrap.className = 'diff-group';
+      if(g.label){
+        const gh4 = document.createElement('h4');
+        gh4.textContent = g.label;
+        wrap.appendChild(gh4);
+      }
+      g.rows.forEach(r => {
+        const row = document.createElement('div');
+        row.className = 'diff-row';
+        const q = document.createElement('span'); q.className = 'diff-qty'; q.textContent = `${sign}${r.qty}`;
+        const n = document.createElement('span'); n.textContent = r.name;
+        const imgUrl = r.card ? getCardImage(r.card) : '';
+        let thumb = null;
+        if(imgUrl){
+          thumb = document.createElement('img'); thumb.className = 'thumb row-thumb'; thumb.src = imgUrl; thumb.dataset.img = imgUrl;
+          n.dataset.img = imgUrl;
+        }
+        const m = document.createElement('span'); m.className = 'diff-meta';
+        m.textContent = (mode === 'color' ? r.type : mode === 'type' ? r.color : `${r.color} · ${r.type}`)
+          + (sign === '+' && ownedQty(r.name) ? ` · own ${ownedQty(r.name)}` : '');
+        if(thumb) row.append(q, thumb, n, m); else row.append(q, n, m);
+        wrap.appendChild(row);
+      });
+      col.appendChild(wrap);
+    });
+    if(cls === 'add' && rows.some(r => r.card)){
+      const btn = document.createElement('button');
+      btn.className = 'ghost-btn';
+      btn.id = 'diffToWishlistBtn';
+      btn.textContent = 'Add these to wishlist';
+      btn.addEventListener('click', addDiffToWishlist);
+      col.appendChild(btn);
+    }
+    box.appendChild(col);
+  });
+}
+
+let diffAdding = false;
+async function addDiffToWishlist(){
+  if(diffAdding || !diffResult) return;
+  const statusEl = document.getElementById('diffStatus');
+  const btn = document.getElementById('diffToWishlistBtn');
+  const rows = diffResult.add.filter(r => r.card);
+  if(!rows.length) return;
+  diffAdding = true;
+  if(btn) btn.disabled = true;
+  try{
+    const base = Date.now();
+    let added = 0, skippedBasic = 0, already = 0, owns = 0;
+    for(let i = 0; i < rows.length; i++){
+      const r = rows[i];
+      if(/Basic Land/.test(String(r.card.type_line || ''))){ skippedBasic++; continue; }
+      const need = r.qty - ownedQty(r.card.name);
+      if(need <= 0){ owns++; continue; }
+      if(wishlist.some(w => normName(w.name) === normName(r.card.name))){ already++; continue; }
+      statusEl.textContent = `Adding to wishlist… ${i+1} of ${rows.length} (${r.card.name})`;
+      let printings = null;
+      try{ printings = await fetchPrintingsByName(r.card.name); }catch(err){}
+      if(!printings || !printings.length) printings = [r.card];
+      wishlist.push(makeItem(r.card, need, printings, base - i));
+      added++;
+      await sleep(120);
+    }
+    await saveWishlist();
+    render();
+    let msg = `Added ${added} card${added === 1 ? '' : 's'} to your wishlist as "any printing".`;
+    if(already) msg += ` ${already} already on your wishlist.`;
+    if(owns) msg += ` ${owns} you already own.`;
+    if(skippedBasic) msg += ` Skipped ${skippedBasic} basic land${skippedBasic === 1 ? '' : 's'}.`;
+    if(diffResult.add.some(r => !r.card)) msg += ' Cards Scryfall couldn\'t find were not added.';
+    statusEl.textContent = msg;
+    toast(`Added ${added} to wishlist`);
+  }catch(err){
+    console.error(err);
+    statusEl.textContent = err instanceof TypeError
+      ? "Couldn't reach Scryfall (network error). Try again."
+      : 'Adding failed: ' + err.message;
+  }finally{
+    diffAdding = false;
+    if(btn) btn.disabled = false;
+  }
+}
+
+let diffRunning = false;
+async function runDiff(){
+  if(diffRunning) return;
+  const statusEl = document.getElementById('diffStatus');
+  const setStatus = msg => { statusEl.textContent = msg; };
+  const oldEntries = parseImportText(document.getElementById('diffOld').value);
+  const newEntries = parseImportText(document.getElementById('diffNew').value);
+  if(!oldEntries.length || !newEntries.length){
+    setStatus('Paste cards into both boxes first.');
+    return;
+  }
+  diffRunning = true;
+  try{
+    // One lookup per unique card name; printing info is ignored.
+    const unique = new Map();
+    [...oldEntries, ...newEntries].forEach(e => {
+      const k = normName(e.name);
+      if(!unique.has(k)) unique.set(k, {qty: 1, name: e.name, set: '', cn: ''});
+    });
+    const arr = [...unique.values()];
+    setStatus(`Looking up ${arr.length} cards…`);
+    const resolved = await resolveEntries(arr, setStatus);
+    const nameToCard = new Map();
+    arr.forEach((e, i) => { if(resolved[i]) nameToCard.set(normName(e.name), resolved[i]); });
+
+    diffResult = computeDiff(oldEntries, newEntries, nameToCard);
+    renderDiff();
+    const nAdd = diffResult.add.reduce((s, r) => s + r.qty, 0);
+    const nRem = diffResult.remove.reduce((s, r) => s + r.qty, 0);
+    let msg = nAdd || nRem ? `Remove ${nRem}, add ${nAdd}.` : 'The two lists match.';
+    if(diffResult.unresolved.length){
+      msg += ` Couldn't find ${diffResult.unresolved.length} on Scryfall (shown under Unknown): ${diffResult.unresolved.slice(0, 10).join('; ')}`;
+    }
+    setStatus(msg);
+  }catch(err){
+    console.error(err);
+    setStatus(err instanceof TypeError
+      ? "Couldn't reach Scryfall (network error). Try opening the file directly in your browser."
+      : 'Comparison failed: ' + err.message);
+  }finally{
+    diffRunning = false;
+  }
+}
+
+function fillFromFile(inputId, textareaId){
+  document.getElementById(inputId).addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if(!file) return;
+    const reader = new FileReader();
+    reader.onload = () => { document.getElementById(textareaId).value = reader.result; };
+    reader.readAsText(file);
+    e.target.value = '';
+  });
+}
+fillFromFile('diffOldFile', 'diffOld');
+fillFromFile('diffNewFile', 'diffNew');
+document.getElementById('diffBtn').addEventListener('click', () => {
+  const p = document.getElementById('diffPanel');
+  p.style.display = p.style.display === 'none' ? 'block' : 'none';
+});
+document.getElementById('closeDiffBtn').addEventListener('click', () => {
+  document.getElementById('diffPanel').style.display = 'none';
+});
+document.getElementById('runDiffBtn').addEventListener('click', runDiff);
+document.getElementById('diffSort').addEventListener('change', renderDiff);
+
+// ---------- Printings helper (now includes collector numbers) ----------
+function setsFrom(printings){
+  return printings
+    .map(c => ({code: c.set.toUpperCase(), name: c.set_name, cn: String(c.collector_number || ''), year: c.released_at ? c.released_at.slice(0,4) : ''}))
+    .sort((a,b) => a.year.localeCompare(b.year));
+}
+
+// ---------- Collection (by exact printing) ----------
+const COLL_KEY = 'mtg-wishlist-collection';
+let collection = {};   // key -> {name, set, setName, cn, rarity, image, qty}
+let ownedIdx = null;   // cache: card name key -> total copies across printings
+const entryKey = e => e.set ? `${String(e.set).toLowerCase()}/${e.cn}` : `n:${frontFace(e.name)}`;
+function getOwnedIdx(){
+  if(ownedIdx) return ownedIdx;
+  ownedIdx = new Map();
+  Object.values(collection).forEach(e => { const k = frontFace(e.name); ownedIdx.set(k, (ownedIdx.get(k) || 0) + e.qty); });
+  return ownedIdx;
+}
+const ownedQty = name => getOwnedIdx().get(frontFace(name)) || 0;       // all printings
+function ownedExact(item){                                              // this exact printing
+  if(!item.setCode || !item.collectorNumber) return 0;
+  const e = collection[`${item.setCode.toLowerCase()}/${item.collectorNumber}`];
+  return e ? e.qty : 0;
+}
+function entryFromCard(c){
+  return {name: c.name, set: c.set.toUpperCase(), setName: c.set_name, cn: String(c.collector_number), rarity: c.rarity || '', image: getCardImage(c)};
+}
+const itemToEntry = item => ({name: item.name, set: item.setCode || '', setName: item.setCode ? item.setName : '', cn: item.collectorNumber || '', rarity: item.rarity || '', image: item.image || ''});
+const IMG_BASE = 'https://cards.scryfall.io/small/';
+const shortImg = u => u && u.startsWith(IMG_BASE) ? u.slice(IMG_BASE.length) : (u || '');
+const imgOf = e => !e.image ? '' : (e.image.startsWith('http') ? e.image : IMG_BASE + e.image);
+function addTo(map, entry, qty){   // stored compactly: no set name, image path only
+  const k = entryKey(entry);
+  if(map[k]) map[k] = {...map[k], qty: map[k].qty + qty};
+  else { const {setName, ...slim} = entry; map[k] = {...slim, image: shortImg(entry.image), qty}; }
+}
+function migrateOwned(old){   // older name-only list: {lowercase name: qty}
+  const out = {};
+  Object.entries(old || {}).forEach(([k, q]) => {
+    if(q > 0) addTo(out, {name: k.replace(/\b[a-z]/g, c => c.toUpperCase()), set: '', setName: '', cn: '', rarity: '', image: ''}, q);
+  });
+  return out;
+}
+async function loadCollection(){
+  try{ collection = JSON.parse((await Store.get(COLL_KEY)) || '{}') || {}; }catch(e){ collection = {}; }
+  if(!Object.keys(collection).length){
+    try{
+      const old = JSON.parse((await Store.get('mtg-wishlist-owned')) || '{}') || {};
+      collection = migrateOwned(old);
+      if(Object.keys(collection).length){
+        collStamp = Date.now();
+        await Store.set(COLL_KEY, JSON.stringify(collection)); await Store.set(COLLSTAMP_KEY, String(collStamp));
+        await Store.set('mtg-wishlist-owned', '{}');
+      }
+    }catch(e){}
+  }
+  if(Object.keys(collection).length && !collStamp){   // saved by an earlier version without a change time
+    collStamp = Date.now();
+    try{ await Store.set(COLLSTAMP_KEY, String(collStamp)); }catch(e){}
+  }
+  ownedIdx = null;
+  renderCollection();
+}
+async function saveCollection(){
+  ownedIdx = null;
+  collStamp = Date.now();
+  try{ await Store.set(COLL_KEY, JSON.stringify(collection)); await Store.set(COLLSTAMP_KEY, String(collStamp)); await touchLocal(); }
+  catch(e){ toast('Could not save collection (it may be too large for this browser)'); }
+  renderCollection();
+  render();
+}
+function adjustCollection(entry, delta){
+  const k = entryKey(entry), ex = collection[k];
+  const q = (ex ? ex.qty : 0) + delta;
+  if(q <= 0) delete collection[k]; else if(ex) collection[k] = {...ex, qty: q}; else addTo(collection, entry, q);
+  return saveCollection();
+}
+
+function renderCollection(){
+  const list = document.getElementById('collList');
+  if(!list) return;
+  const q = normName(document.getElementById('collFind').value);
+  const all = Object.values(collection);
+  document.getElementById('collSummary').textContent =
+    `${all.reduce((s,e) => s + e.qty, 0)} cards in ${all.length} unique printing${all.length === 1 ? '' : 's'}.`;
+  const rows = all.filter(e => !q || normName(e.name).includes(q) || (e.set && e.set.toLowerCase() === q))
+    .sort((a,b) => a.name.localeCompare(b.name) || a.set.localeCompare(b.set) || a.cn.localeCompare(b.cn, undefined, {numeric: true}));
+  list.innerHTML = '';
+  rows.slice(0, 200).forEach(e => {
+    const row = document.createElement('div'); row.className = 'box-row'; row.style.cursor = 'default';
+    const iu = imgOf(e);
+    if(iu){
+      const im = document.createElement('img'); im.className = 'thumb row-thumb'; im.src = iu; im.dataset.img = iu; row.appendChild(im);
+    }
+    const nm = document.createElement('span'); nm.textContent = e.name; if(iu) nm.dataset.img = iu;
+    const meta = document.createElement('span'); meta.className = 'box-meta';
+    meta.textContent = e.set ? `${e.set} #${e.cn}${e.rarity ? ' · ' + e.rarity : ''}` : 'printing unknown';
+    const minus = document.createElement('button'); minus.className = 'ghost-btn'; minus.textContent = '−';
+    const qty = document.createElement('span'); qty.className = 'diff-qty'; qty.textContent = '×' + e.qty;
+    const plus = document.createElement('button'); plus.className = 'ghost-btn'; plus.textContent = '+';
+    minus.addEventListener('click', () => adjustCollection(e, -1));
+    plus.addEventListener('click', () => adjustCollection(e, 1));
+    row.append(nm, meta, minus, qty, plus);
+    list.appendChild(row);
+  });
+  if(rows.length > 200){
+    const more = document.createElement('div'); more.className = 'diff-empty'; more.style.marginTop = '8px';
+    more.textContent = `Showing the first 200 of ${rows.length}. Search to narrow it down.`;
+    list.appendChild(more);
+  }
+}
+
+let collBusy = false;
+async function importCollection(replace){
+  if(collBusy) return;
+  const status = document.getElementById('collStatus');
+  const entries = parseImportText(document.getElementById('collText').value);
+  if(!entries.length){ status.textContent = 'No cards found in that text.'; return; }
+  if(replace && !confirm('Replace your whole collection with this upload?')) return;
+  collBusy = true;
+  try{
+    const groups = new Map();
+    entries.forEach(e => {
+      const exactReq = !!(e.set && e.cn);
+      const k = exactReq ? `${e.set}/${e.cn}` : `n:${frontFace(e.name)}`;
+      const g = groups.get(k);
+      if(g) g.qty += e.qty; else groups.set(k, {...e, exactReq});
+    });
+    const list = [...groups.values()];
+    status.textContent = `Matching ${list.length} unique cards with Scryfall…`;
+    const resolved = await resolveEntries(list, m => { status.textContent = m; });
+    const next = replace ? {} : {...collection};
+    let exact = 0, nameOnly = 0, unmatched = 0;
+    const unmatchedNames = [];
+    list.forEach((g, i) => {
+      const c = resolved[i];
+      if(c && g.exactReq && c.set === g.set.toLowerCase() && String(c.collector_number) === String(g.cn)){
+        addTo(next, entryFromCard(c), g.qty); exact++;
+      } else if(c){
+        addTo(next, {name: c.name, set: '', setName: '', cn: '', rarity: '', image: getCardImage(c)}, g.qty); nameOnly++;
+      } else {
+        addTo(next, {name: g.name, set: '', setName: '', cn: '', rarity: '', image: ''}, g.qty); unmatched++; unmatchedNames.push(g.name);
+      }
+    });
+    collection = next;
+    await saveCollection();
+    document.getElementById('collText').value = '';
+    let msg = `Done: ${exact} exact printing${exact === 1 ? '' : 's'} saved`;
+    if(nameOnly) msg += `, ${nameOnly} saved by name only (no printing, or the set and number didn't match Scryfall)`;
+    if(unmatched) msg += `, ${unmatched} not found on Scryfall and kept as typed (${unmatchedNames.slice(0, 8).join('; ')}${unmatched > 8 ? '…' : ''})`;
+    status.textContent = msg + '.';
+  }catch(err){
+    console.error(err);
+    status.textContent = err instanceof TypeError
+      ? "Couldn't reach Scryfall (network error). Nothing was changed."
+      : 'Upload failed: ' + err.message + '. Nothing was changed.';
+  }finally{
+    collBusy = false;
+  }
+}
+document.getElementById('collBtn').addEventListener('click', () => {
+  const p = document.getElementById('collPanel');
+  p.style.display = p.style.display === 'none' ? 'block' : 'none';
+});
+document.getElementById('collCloseBtn').addEventListener('click', () => { document.getElementById('collPanel').style.display = 'none'; });
+document.getElementById('collAddBtn').addEventListener('click', () => importCollection(false));
+document.getElementById('collReplaceBtn').addEventListener('click', () => importCollection(true));
+document.getElementById('collClearBtn').addEventListener('click', () => {
+  if(confirm('Clear your entire collection?')){ collection = {}; saveCollection(); }
+});
+document.getElementById('collFind').addEventListener('input', renderCollection);
+document.getElementById('collFile').addEventListener('change', e => {
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = () => { document.getElementById('collText').value = reader.result; document.getElementById('collStatus').textContent = `Loaded ${file.name}. Click "Add to collection" or "Replace collection".`; };
+  reader.readAsText(file);
+  e.target.value = '';
+});
+
+// ---------- Price refresh ----------
+let refreshing = false;
+function priceNote(item){
+  let s = '';
+  if(item.prevUsd && item.usd && item.prevUsd !== item.usd){
+    const up = parseFloat(item.usd) > parseFloat(item.prevUsd);
+    s += `<span class="${up ? 'up' : 'down'}">${up ? '↑' : '↓'} was $${item.prevUsd}</span>`;
+  }
+  if(item.cheapest && item.usd && parseFloat(item.cheapest.usd) < parseFloat(item.usd)){
+    s += `${s ? ' · ' : ''}cheapest $${item.cheapest.usd} (${item.cheapest.code})`;
+  }
+  return s ? `<div class="price-note">${s}</div>` : '';
+}
+async function refreshPrices(){
+  if(refreshing || !wishlist.length) return;
+  refreshing = true;
+  const btn = document.getElementById('refreshBtn');
+  const label = btn.textContent;
+  let changed = 0, failed = 0;
+  const apply = (item, usd, cheapest) => {
+    usd = usd || null;
+    if(usd !== (item.usd || null)){ item.prevUsd = item.usd || null; changed++; }
+    item.usd = usd;
+    if(cheapest !== undefined) item.cheapest = cheapest;
+    item.priceChecked = Date.now();
+  };
+  try{
+    const specific = wishlist.filter(i => !i.allSets && i.setCode && i.collectorNumber);
+    for(let s = 0; s < specific.length; s += 75){
+      btn.textContent = `Refreshing ${Math.min(s+75, specific.length)}/${wishlist.length}…`;
+      const chunk = specific.slice(s, s+75);
+      const cards = await scryfallCollection(chunk.map(i => ({set: i.setCode.toLowerCase(), collector_number: i.collectorNumber})));
+      chunk.forEach(i => {
+        const c = cards.find(x => x.set === i.setCode.toLowerCase() && String(x.collector_number) === String(i.collectorNumber));
+        if(c) apply(i, c.prices && c.prices.usd); else failed++;
+      });
+      await sleep(120);
+    }
+    const anyItems = wishlist.filter(i => i.allSets);
+    for(let k = 0; k < anyItems.length; k++){
+      const i = anyItems[k];
+      btn.textContent = `Refreshing ${specific.length + k + 1}/${wishlist.length}…`;
+      const printings = await fetchPrintingsByName(i.name);
+      if(printings && printings.length){
+        const priced = printings.filter(p => p.prices && p.prices.usd);
+        const cheap = priced.length ? priced.reduce((m,p) => parseFloat(p.prices.usd) < parseFloat(m.prices.usd) ? p : m) : null;
+        apply(i, printings[0].prices && printings[0].prices.usd, cheap ? {usd: cheap.prices.usd, code: cheap.set.toUpperCase()} : null);
+        i.allSets = setsFrom(printings);
+      } else failed++;
+      await sleep(120);
+    }
+    await saveWishlist();
+    render();
+    toast(`Prices refreshed: ${changed} changed${failed ? `, ${failed} not found` : ''}`);
+  }catch(err){
+    console.error(err);
+    toast(err instanceof TypeError ? "Couldn't reach Scryfall" : 'Refresh failed: ' + err.message);
+  }finally{
+    refreshing = false;
+    btn.textContent = label;
+  }
+}
+document.getElementById('refreshBtn').addEventListener('click', refreshPrices);
+
+// ---------- Box checklist ----------
+let boxRows = [], boxFound = new Set(), boxSetCode = '', boxSetName = '';
+function openBoxChecklist(){
+  const code = setFilterSelect.value;
+  if(!code){ toast('Pick a set in the Set filter first'); return; }
+  boxFound = new Set();
+  boxSetCode = code;
+  boxSetName = setFilterSelect.options[setFilterSelect.selectedIndex].text;
+  boxRows = wishlist.filter(i => !i.obtained && itemSetCodes(i).includes(code)).map(item => {
+    const sp = item.allSets ? item.allSets.find(s => s.code === code) : null;
+    return {item, cn: item.allSets ? ((sp && sp.cn) || '') : (item.collectorNumber || '')};
+  }).sort((a, b) => (!a.cn - !b.cn) || a.cn.localeCompare(b.cn, undefined, {numeric: true}) || a.item.name.localeCompare(b.item.name));
+  document.getElementById('boxTitle').textContent = `${setFilterSelect.options[setFilterSelect.selectedIndex].text} · ${boxRows.length} card${boxRows.length === 1 ? '' : 's'} to find`;
+  renderBox();
+  document.getElementById('boxPanel').style.display = 'block';
+}
+function renderBox(){
+  const list = document.getElementById('boxList');
+  list.innerHTML = '';
+  if(!boxRows.length){ list.textContent = 'Nothing on your wishlist from this set.'; return; }
+  boxRows.forEach(r => {
+    const row = document.createElement('label');
+    row.className = 'box-row' + (boxFound.has(r.item.id) ? ' found' : '');
+    const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = boxFound.has(r.item.id);
+    cb.addEventListener('change', () => { if(cb.checked) boxFound.add(r.item.id); else boxFound.delete(r.item.id); row.classList.toggle('found', cb.checked); });
+    const cn = document.createElement('span'); cn.className = 'box-cn'; cn.textContent = r.cn ? '#' + r.cn : '';
+    const nm = document.createElement('span'); nm.textContent = r.item.name;
+    let bt = null;
+    if(r.item.image){
+      bt = document.createElement('img'); bt.className = 'thumb row-thumb'; bt.src = r.item.image; bt.dataset.img = r.item.image;
+      nm.dataset.img = r.item.image;
+    }
+    const meta = document.createElement('span'); meta.className = 'box-meta';
+    meta.textContent = `${r.item.rarity || ''}${r.item.qty > 1 ? ' ×' + r.item.qty : ''}`;
+    if(bt) row.append(cb, cn, bt, nm, meta); else row.append(cb, cn, nm, meta);
+    list.appendChild(row);
+  });
+}
+document.getElementById('boxBtn').addEventListener('click', openBoxChecklist);
+document.getElementById('boxCloseBtn').addEventListener('click', () => { document.getElementById('boxPanel').style.display = 'none'; });
+document.getElementById('boxApplyBtn').addEventListener('click', async () => {
+  const found = boxRows.filter(r => boxFound.has(r.item.id));
+  if(!found.length){ toast('Nothing checked yet'); return; }
+  found.forEach(r => {
+    r.item.obtained = true;
+    const sp = r.item.allSets ? r.item.allSets.find(x => x.code === boxSetCode) : null;
+    const entry = r.item.allSets && r.cn
+      ? {name: r.item.name, set: boxSetCode, setName: (sp && sp.name) || boxSetName, cn: r.cn, rarity: r.item.rarity || '', image: r.item.image || ''}
+      : itemToEntry(r.item);
+    adjustCollection(entry, r.item.qty);
+  });
+  await saveWishlist();
+  render();
+  document.getElementById('boxPanel').style.display = 'none';
+  toast(`Marked ${found.length} as got it`);
+});
+
+// ---------- Card image preview and thumbnail preference ----------
+const hoverImg = document.getElementById('hoverPreview');
+const bigUrl = u => u.replace('/small/', '/normal/');
+const canHover = window.matchMedia && window.matchMedia('(hover: hover)').matches;
+function placeHover(e){
+  const w = hoverImg.offsetWidth || 244, h = hoverImg.offsetHeight || 340;
+  let x = e.clientX + 18, y = e.clientY + 18;
+  if(x + w > window.innerWidth - 8) x = e.clientX - w - 18;
+  if(y + h > window.innerHeight - 8) y = Math.max(8, window.innerHeight - h - 8);
+  hoverImg.style.left = Math.max(8, x) + 'px';
+  hoverImg.style.top = y + 'px';
+}
+document.addEventListener('mouseover', e => {
+  if(!canHover) return;
+  const t = e.target.closest && e.target.closest('[data-img]');
+  if(!t || !t.dataset.img) return;
+  hoverImg.className = '';
+  hoverImg.src = bigUrl(t.dataset.img);
+  hoverImg.style.display = 'block';
+  placeHover(e);
+});
+document.addEventListener('mousemove', e => { if(canHover && hoverImg.style.display === 'block' && hoverImg.className !== 'center') placeHover(e); });
+document.addEventListener('mouseout', e => {
+  if(canHover && e.target.closest && e.target.closest('[data-img]')) hoverImg.style.display = 'none';
+});
+// Touch screens have no hover: tap a thumbnail to enlarge it, tap again to close.
+document.addEventListener('click', e => {
+  if(hoverImg.style.display === 'block' && hoverImg.className === 'center'){ hoverImg.style.display = 'none'; return; }
+  if(canHover) return;
+  const t = e.target.closest && e.target.closest('.thumb[data-img]');
+  if(!t || !t.dataset.img) return;
+  e.preventDefault();
+  hoverImg.className = 'center';
+  hoverImg.src = bigUrl(t.dataset.img);
+  hoverImg.style.display = 'block';
+});
+
+const PREFS_KEY = 'mtg-wishlist-prefs';
+const thumbsToggle = document.getElementById('thumbsToggle');
+function applyThumbs(){ document.body.classList.toggle('no-thumbs', !thumbsToggle.checked); }
+async function loadPrefs(){
+  try{ const p = JSON.parse((await Store.get(PREFS_KEY)) || '{}'); if(p.thumbs === false) thumbsToggle.checked = false; }catch(e){}
+  applyThumbs();
+}
+thumbsToggle.addEventListener('change', async () => {
+  applyThumbs();
+  try{ await Store.set(PREFS_KEY, JSON.stringify({thumbs: thumbsToggle.checked})); }catch(e){}
+});
+
+// ---------- Decks ----------
+const DECKS_KEY = 'mtg-wishlist-decks';
+let decks = [];      // [{id, name, cards:[{name, qty}], updatedAt}]
+let deckIdx = null;  // cached: card key -> [{deck, qty}]
+const esc = t => String(t).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const newId = () => (crypto.randomUUID ? crypto.randomUUID() : 'id-' + Date.now() + Math.random());
+
+async function loadDecks(){
+  try{ decks = JSON.parse((await Store.get(DECKS_KEY)) || '[]') || []; }catch(e){ decks = []; }
+  deckIdx = null;
+}
+async function saveDecks(){
+  deckIdx = null;
+  try{ await Store.set(DECKS_KEY, JSON.stringify(decks)); await touchLocal(); }
+  catch(e){ toast('Could not save decks'); }
+  renderDecks();
+  render();
+}
+function getDeckIdx(){
+  if(deckIdx) return deckIdx;
+  deckIdx = new Map();
+  decks.forEach(d => d.cards.forEach(c => {
+    const k = frontFace(c.name);
+    if(!deckIdx.has(k)) deckIdx.set(k, []);
+    deckIdx.get(k).push({deck: d.name, qty: c.qty});
+  }));
+  return deckIdx;
+}
+const decksWithCard = name => getDeckIdx().get(frontFace(name)) || [];
+function cardNote(name, item){
+  const o = ownedQty(name), d = decksWithCard(name), parts = [];
+  if(o){
+    const ex = item ? ownedExact(item) : o;
+    parts.push(item && item.setCode && ex !== o ? `own ${ex} of this printing, ${o} total` : `own ${o}`);
+  }
+  if(d.length) parts.push('in ' + d.map(x => `${esc(x.deck)} ×${x.qty}`).join(', '));
+  return parts.length ? `<div class="price-note">${parts.join(' · ')}</div>` : '';
+}
+function cardsFromText(text){
+  const m = new Map();
+  parseImportText(text).forEach(e => {
+    const k = frontFace(e.name), ex = m.get(k);
+    if(ex) ex.qty += e.qty; else m.set(k, {name: e.name, qty: e.qty});
+  });
+  return [...m.values()];
+}
+const deckToText = d => d.cards.map(c => `${c.qty} ${c.name}`).join('\n');
+
+function renderDecks(){
+  const list = document.getElementById('deckList');
+  list.innerHTML = '';
+  if(!decks.length){
+    const e = document.createElement('div'); e.className = 'diff-empty'; e.textContent = 'No decks saved yet.';
+    list.appendChild(e);
+  }
+  [...decks].sort((a,b) => a.name.localeCompare(b.name)).forEach(d => {
+    const det = document.createElement('details'); det.className = 'deck-item';
+    const sum = document.createElement('summary');
+    const total = d.cards.reduce((s,c) => s + c.qty, 0);
+    sum.textContent = d.name;
+    const meta = document.createElement('span'); meta.textContent = `${total} cards · ${d.cards.length} unique`;
+    sum.appendChild(meta);
+    const cards = document.createElement('div'); cards.className = 'deck-cards';
+    [...d.cards].sort((a,b) => a.name.localeCompare(b.name)).forEach(c => {
+      const r = document.createElement('div'); r.textContent = `${c.qty} ${c.name}`; cards.appendChild(r);
+    });
+    const acts = document.createElement('div'); acts.className = 'shop-actions';
+    const edit = document.createElement('button'); edit.className = 'ghost-btn'; edit.textContent = 'Edit list';
+    edit.addEventListener('click', () => {
+      document.getElementById('deckName').value = d.name;
+      document.getElementById('deckText').value = deckToText(d);
+      document.getElementById('deckStatus').textContent = `Editing "${d.name}". Saving with the same name replaces its cards.`;
+      document.getElementById('deckName').scrollIntoView({block: 'center'});
+    });
+    const del = document.createElement('button'); del.className = 'ghost-btn danger'; del.textContent = 'Delete deck';
+    del.addEventListener('click', async () => {
+      if(!confirm(`Delete "${d.name}"?`)) return;
+      decks = decks.filter(x => x.id !== d.id);
+      await saveDecks();
+    });
+    acts.append(edit, del);
+    det.append(sum, cards, acts);
+    list.appendChild(det);
+  });
+  const sel = document.getElementById('diffDeckSelect'), prev = sel.value;
+  sel.innerHTML = '<option value="">Paste below</option>';
+  [...decks].sort((a,b) => a.name.localeCompare(b.name)).forEach(d => {
+    const o = document.createElement('option'); o.value = d.id; o.textContent = d.name; sel.appendChild(o);
+  });
+  if(decks.some(d => d.id === prev)) sel.value = prev;
+}
+
+function findInDecks(){
+  const q = normName(document.getElementById('deckFind').value);
+  const out = document.getElementById('deckFindResult');
+  out.innerHTML = '';
+  if(q.length < 2) return;
+  const hits = new Map();
+  decks.forEach(d => d.cards.forEach(c => {
+    if(!normName(c.name).includes(q)) return;
+    const k = frontFace(c.name);
+    if(!hits.has(k)) hits.set(k, {name: c.name, in: []});
+    hits.get(k).in.push(`${d.name} ×${c.qty}`);
+  }));
+  if(!hits.size){ out.textContent = 'Not in any saved deck.'; return; }
+  [...hits.values()].sort((a,b) => a.name.localeCompare(b.name)).slice(0, 20).forEach(h => {
+    const row = document.createElement('div');
+    const o = ownedQty(h.name);
+    row.textContent = `${h.name}: ${h.in.join(', ')}${o ? ' (own ' + o + ')' : ''}`;
+    out.appendChild(row);
+  });
+}
+
+document.getElementById('decksBtn').addEventListener('click', () => {
+  const p = document.getElementById('decksPanel');
+  p.style.display = p.style.display === 'none' ? 'block' : 'none';
+});
+document.getElementById('deckCloseBtn').addEventListener('click', () => { document.getElementById('decksPanel').style.display = 'none'; });
+document.getElementById('deckFind').addEventListener('input', findInDecks);
+document.getElementById('deckFile').addEventListener('change', e => {
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    document.getElementById('deckText').value = reader.result;
+    const nameEl = document.getElementById('deckName');
+    if(!nameEl.value.trim()) nameEl.value = file.name.replace(/\.[^.]+$/, '');
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+});
+document.getElementById('deckSaveBtn').addEventListener('click', async () => {
+  const status = document.getElementById('deckStatus');
+  const name = document.getElementById('deckName').value.trim();
+  const cards = cardsFromText(document.getElementById('deckText').value);
+  if(!name){ status.textContent = 'Give the deck a name.'; return; }
+  if(!cards.length){ status.textContent = 'No cards found in that text.'; return; }
+  const ex = decks.find(d => d.name.toLowerCase() === name.toLowerCase());
+  if(ex){
+    if(!confirm(`A deck named "${ex.name}" already exists. Replace its cards with this list?`)) return;
+    ex.cards = cards; ex.updatedAt = Date.now();
+  } else {
+    decks.push({id: newId(), name, cards, updatedAt: Date.now()});
+  }
+  await saveDecks();
+  document.getElementById('deckName').value = '';
+  document.getElementById('deckText').value = '';
+  status.textContent = `Saved "${name}": ${cards.reduce((s,c) => s + c.qty, 0)} cards (${cards.length} unique).`;
+});
+
+// Deck diff hooks: load a saved deck as the "current" list, and save the updated list back.
+document.getElementById('diffDeckSelect').addEventListener('change', e => {
+  const d = decks.find(x => x.id === e.target.value);
+  if(d) document.getElementById('diffOld').value = deckToText(d);
+});
+document.getElementById('diffSaveDeckBtn').addEventListener('click', async () => {
+  const d = decks.find(x => x.id === document.getElementById('diffDeckSelect').value);
+  if(!d){ toast('Pick a saved deck first'); return; }
+  const cards = cardsFromText(document.getElementById('diffNew').value);
+  if(!cards.length){ toast('Paste the updated list first'); return; }
+  if(!confirm(`Replace "${d.name}" with the updated list (${cards.length} unique cards)?`)) return;
+  d.cards = cards; d.updatedAt = Date.now();
+  document.getElementById('diffOld').value = deckToText(d);
+  await saveDecks();
+  toast(`Updated "${d.name}"`);
+});
+
+// ---------- Shop settings panel ----------
+function renderShopSettings(){
+  const box = document.getElementById('shopRows');
+  box.innerHTML = '';
+  shops.forEach((shop, idx) => {
+    const row = document.createElement('div');
+    row.className = 'shop-row';
+    row.innerHTML = `
+      <input type="text" class="shop-name" placeholder="Shop name">
+      <input type="text" class="shop-url" placeholder="Search URL with {q} where the card name goes">
+      <button class="ghost-btn danger">Remove</button>`;
+    const nameIn = row.querySelector('.shop-name');
+    const urlIn = row.querySelector('.shop-url');
+    nameIn.value = shop.name;
+    urlIn.value = shop.url;
+    nameIn.addEventListener('change', () => { shop.name = nameIn.value.trim() || 'Shop'; saveShops(); render(); });
+    urlIn.addEventListener('change', () => { shop.url = urlIn.value.trim(); saveShops(); render(); });
+    row.querySelector('button').addEventListener('click', () => {
+      shops.splice(idx, 1); saveShops(); renderShopSettings(); render();
+    });
+    box.appendChild(row);
+  });
+}
+
+document.getElementById('shopSettingsBtn').addEventListener('click', () => {
+  const panel = document.getElementById('shopSettings');
+  panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
+});
+document.getElementById('addShopBtn').addEventListener('click', () => {
+  shops.push({name:'New shop', url:'https://example.com/search?q={q}'});
+  saveShops(); renderShopSettings(); render();
+});
+document.getElementById('resetShopsBtn').addEventListener('click', () => {
+  shops = JSON.parse(JSON.stringify(DEFAULT_SHOPS));
+  saveShops(); renderShopSettings(); render();
+  toast('Shops reset');
+});
+
+loadWishlist();
+</script>
+</body>
+</html>

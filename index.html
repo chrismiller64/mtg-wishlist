@@ -183,6 +183,20 @@
   .deck-cards{columns:2;column-gap:20px;font-size:.82rem;color:var(--parchment-dim);margin:8px 0;}
   .deck-cards div{break-inside:avoid;}
   @media (max-width:640px){.deck-cards{columns:1;}}
+  .card-details{border-top:1px solid var(--line);padding:6px 14px;font-size:.78rem;color:var(--parchment-dim);}
+  .card-details summary{cursor:pointer;font-family:'JetBrains Mono',monospace;font-size:.66rem;text-transform:uppercase;letter-spacing:.05em;}
+  .detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0;}
+  .detail-grid label{display:flex;flex-direction:column;gap:3px;font-size:.64rem;text-transform:uppercase;letter-spacing:.04em;}
+  .detail-grid select,.detail-grid input[type=number]{width:100%;}
+  .detail-grid input[type=number]{background:var(--panel);border:1px solid var(--line);color:var(--parchment);
+    font-family:'JetBrains Mono',monospace;font-size:.78rem;padding:6px 8px;border-radius:5px;outline:none;}
+  .chips{display:flex;gap:5px;flex-wrap:wrap;margin-top:5px;}
+  .chip{font-family:'JetBrains Mono',monospace;font-size:.62rem;border:1px solid var(--line);border-radius:3px;padding:1px 5px;color:var(--parchment-dim);}
+  .chip.good{color:#8fd1a1;border-color:#2f5a3d;} .chip.hot{color:var(--gold-bright);border-color:var(--gold);}
+  .check-btns{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 6px;}
+  .x-clear{cursor:pointer;color:var(--danger);margin-left:5px;}
+  .undo-bar{position:fixed;bottom:70px;left:50%;transform:translateX(-50%);background:var(--panel-raised);border:1px solid var(--gold);
+    color:var(--parchment);padding:8px 12px;border-radius:6px;display:flex;gap:12px;align-items:center;z-index:50;font-size:.9rem;}
   .diff-empty{font-size:.85rem;color:var(--parchment-dim);font-style:italic;}
   @media (max-width:640px){.diff-cols,.diff-results{grid-template-columns:1fr;}}
   .import-row{display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin:10px 0;font-size:.85rem;color:var(--parchment-dim);}
@@ -242,6 +256,8 @@
     <div class="stats" id="totalCost"></div>
     <div class="toolbar-actions">
       <button class="ghost-btn" id="importListBtn">Import list</button>
+      <button class="ghost-btn" id="copyListBtn">Copy list</button>
+      <button class="ghost-btn" id="copyNamesBtn">Copy names</button>
       <button class="ghost-btn" id="exportCsvBtn">Export CSV</button>
       <button class="ghost-btn" id="exportBackupBtn">Download backup</button>
       <button class="ghost-btn" id="importBackupBtn">Restore backup</button>
@@ -259,6 +275,7 @@
       <option value="price-desc">Price (high → low)</option>
       <option value="price-asc">Price (low → high)</option>
       <option value="rarity-desc">Rarity (mythic → common)</option>
+      <option value="priority-desc">Priority (high first)</option>
     </select>
     <span class="filter-label">Set</span>
     <select id="setFilter">
@@ -309,6 +326,13 @@
     <div class="shop-row" style="margin-top:12px;">
       <input type="text" id="collFind" class="shop-url" placeholder="Search your collection by card name or set code…" autocomplete="off">
     </div>
+    <div class="import-row">
+      <span class="filter-label">Set</span><select id="collSet"><option value="">All sets</option></select>
+      <span class="filter-label">Rarity</span>
+      <select id="collRarity"><option value="">All</option><option value="common">Common</option><option value="uncommon">Uncommon</option><option value="rare">Rare</option><option value="mythic">Mythic</option><option value="special">Special</option><option value="bonus">Bonus</option><option value="__none__">Unknown</option></select>
+      <span class="filter-label">Sort</span>
+      <select id="collSort"><option value="name">Name</option><option value="set">Set, then number</option><option value="rarity">Rarity</option><option value="qty">Quantity</option></select>
+    </div>
     <div class="shop-note" id="collSummary"></div>
     <div id="collList"></div>
   </div>
@@ -351,9 +375,22 @@
     </div>
     <div class="shop-actions">
       <button class="ghost-btn" id="runDiffBtn">Compare</button>
+      <button class="ghost-btn" id="diffCopyBtn">Copy as checklist</button>
       <button class="ghost-btn" id="closeDiffBtn">Close</button>
     </div>
     <div class="shop-note" id="diffStatus" style="margin-top:10px;"></div>
+    <div class="import-row">
+      <span class="filter-label">Check updated deck</span>
+      <select id="chkFormat"><option value="">No format</option><option value="commander">Commander</option><option value="brawl">Brawl</option><option value="standard">Standard</option><option value="pioneer">Pioneer</option><option value="modern">Modern</option><option value="legacy">Legacy</option><option value="vintage">Vintage</option><option value="pauper">Pauper</option></select>
+      <label><input type="checkbox" id="chkIdentity"> Color identity:</label>
+      <label><input type="checkbox" class="idc" value="W"> W</label>
+      <label><input type="checkbox" class="idc" value="U"> U</label>
+      <label><input type="checkbox" class="idc" value="B"> B</label>
+      <label><input type="checkbox" class="idc" value="R"> R</label>
+      <label><input type="checkbox" class="idc" value="G"> G</label>
+      <button class="ghost-btn" id="runCheckBtn">Check</button>
+    </div>
+    <div class="shop-note" id="diffCheckResult"></div>
     <div class="diff-results" id="diffResults"></div>
   </div>
 
@@ -397,6 +434,7 @@
 </div>
 
 <div class="toast" id="toast"></div>
+<div class="undo-bar" id="undoBar" style="display:none;"><span id="undoText"></span><button class="ghost-btn" id="undoBtn">Undo</button></div>
 <img id="hoverPreview" alt="">
 
 <script>
@@ -740,6 +778,7 @@ function sortItems(items, mode){
     case 'price-desc': return copy.sort((a,b) => (parseFloat(b.usd)||0) - (parseFloat(a.usd)||0));
     case 'price-asc': return copy.sort((a,b) => (parseFloat(a.usd)||0) - (parseFloat(b.usd)||0));
     case 'rarity-desc': return copy.sort((a,b) => (RARITY_RANK[b.rarity]||0) - (RARITY_RANK[a.rarity]||0) || a.name.localeCompare(b.name));
+    case 'priority-desc': return copy.sort((a,b) => (PRI_RANK[b.priority||'normal']) - (PRI_RANK[a.priority||'normal']) || a.name.localeCompare(b.name));
     case 'added-asc': return copy.sort((a,b) => a.addedAt - b.addedAt);
     default: return copy.sort((a,b) => b.addedAt - a.addedAt); // added-desc
   }
@@ -756,6 +795,7 @@ function render(){
     visible = visible.filter(i => itemSetCodes(i).includes(setFilter));
   }
   visible = sortItems(visible, sortSelect.value);
+  lastVisible = visible;
 
   grid.innerHTML = '';
   emptyState.style.display = wishlist.length === 0 ? 'block' : 'none';
@@ -782,9 +822,11 @@ function render(){
           <div class="card-price">${item.usd ? `$${item.usd} ea${item.qty>1 ? ' · $'+priceTotal+' total' : ''}` : 'price unknown'}</div>
           ${priceNote(item)}
           ${cardNote(item.name, item)}
+          ${detailChips(item)}
           <div class="shop-links">${shops.map(s => `<a href="${shopUrl(s, item.name).replace(/"/g,'%22')}" target="_blank" rel="noopener noreferrer">${shortShopName(s.name)} ↗</a>`).join('')}</div>
         </div>
       </div>
+      ${detailsBlock(item)}
       <div class="card-controls">
         <div class="qty">
           <button class="dec">−</button>
@@ -803,6 +845,7 @@ function render(){
       const list = card.querySelector('.full-set-list');
       toggle.addEventListener('click', () => list.classList.toggle('show'));
     }
+    wireCardExtras(card, item);
     grid.appendChild(card);
   });
 
@@ -831,9 +874,14 @@ function toggleObtained(id, val){
 }
 
 function removeItem(id){
-  wishlist = wishlist.filter(i => i.id !== id);
+  const index = wishlist.findIndex(i => i.id === id);
+  if(index < 0) return;
+  const [item] = wishlist.splice(index, 1);
+  undoStack.push({item, index});
+  if(undoStack.length > 15) undoStack.shift();
   saveWishlist();
   render();
+  showUndo();
 }
 
 // ---------- Export / Backup / Restore ----------
@@ -861,7 +909,7 @@ function exportCSV(){
     toast('Nothing to export yet');
     return;
   }
-  const headers = ['Name','Rarity','Set Name','Set Code','Collector Number','All Sets Printed In','Quantity','Price (USD)','Total (USD)','Obtained','Date Added'];
+  const headers = ['Name','Rarity','Set Name','Set Code','Collector Number','All Sets Printed In','Quantity','Price (USD)','Total (USD)','Obtained','Condition','Foil','Language','Max Price','Priority','Shop Checks','Date Added'];
   const rows = wishlist.map(i => [
     i.name,
     i.rarity || '',
@@ -873,6 +921,7 @@ function exportCSV(){
     i.usd || '',
     i.usd ? (parseFloat(i.usd) * i.qty).toFixed(2) : '',
     i.obtained ? 'Yes' : 'No',
+    i.cond || '', i.foil ? 'Yes' : '', i.lang || '', i.maxPrice != null ? i.maxPrice : '', i.priority || '', shopChecksText(i),
     new Date(i.addedAt).toISOString().slice(0,10)
   ]);
   const csv = [headers, ...rows].map(row => row.map(csvEscape).join(',')).join('\n');
@@ -1603,6 +1652,7 @@ async function runDiff(){
     arr.forEach((e, i) => { if(resolved[i]) nameToCard.set(normName(e.name), resolved[i]); });
 
     diffResult = computeDiff(oldEntries, newEntries, nameToCard);
+    diffCtx = {entries: newEntries, nameToCard};
     renderDiff();
     const nAdd = diffResult.add.reduce((s, r) => s + r.qty, 0);
     const nRem = diffResult.remove.reduce((s, r) => s + r.qty, 0);
@@ -1726,10 +1776,25 @@ function renderCollection(){
   if(!list) return;
   const q = normName(document.getElementById('collFind').value);
   const all = Object.values(collection);
+  const setSel = document.getElementById('collSet'), prevSet = setSel.value;
+  const codes = [...new Set(all.map(e => e.set || '__none__'))].sort();
+  setSel.innerHTML = '<option value="">All sets</option>' + codes.map(c => `<option value="${c}">${c === '__none__' ? 'No printing' : c}</option>`).join('');
+  if(codes.includes(prevSet)) setSel.value = prevSet;
+  const setF = setSel.value, rarF = document.getElementById('collRarity').value, sortM = document.getElementById('collSort').value;
+  const rows = all.filter(e => (!q || normName(e.name).includes(q) || (e.set && e.set.toLowerCase() === q))
+    && (!setF || (e.set || '__none__') === setF) && (!rarF || (e.rarity || '__none__') === rarF));
+  const byNum = (a, b) => a.cn.localeCompare(b.cn, undefined, {numeric: true});
+  const byName = (a, b) => a.name.localeCompare(b.name) || a.set.localeCompare(b.set) || byNum(a, b);
+  rows.sort({
+    name: byName,
+    set: (a, b) => a.set.localeCompare(b.set) || byNum(a, b) || byName(a, b),
+    rarity: (a, b) => (RARITY_RANK[b.rarity] || 0) - (RARITY_RANK[a.rarity] || 0) || byName(a, b),
+    qty: (a, b) => b.qty - a.qty || byName(a, b)
+  }[sortM] || byName);
+  const filtered = q || setF || rarF;
   document.getElementById('collSummary').textContent =
-    `${all.reduce((s,e) => s + e.qty, 0)} cards in ${all.length} unique printing${all.length === 1 ? '' : 's'}.`;
-  const rows = all.filter(e => !q || normName(e.name).includes(q) || (e.set && e.set.toLowerCase() === q))
-    .sort((a,b) => a.name.localeCompare(b.name) || a.set.localeCompare(b.set) || a.cn.localeCompare(b.cn, undefined, {numeric: true}));
+    `${all.reduce((s,e) => s + e.qty, 0)} cards in ${all.length} unique printing${all.length === 1 ? '' : 's'}.` +
+    (filtered ? ` ${rows.length} match${rows.length === 1 ? 'es' : ''} your filters.` : '');
   list.innerHTML = '';
   rows.slice(0, 200).forEach(e => {
     const row = document.createElement('div'); row.className = 'box-row'; row.style.cursor = 'default';
@@ -2003,6 +2068,7 @@ const newId = () => (crypto.randomUUID ? crypto.randomUUID() : 'id-' + Date.now(
 async function loadDecks(){
   try{ decks = JSON.parse((await Store.get(DECKS_KEY)) || '[]') || []; }catch(e){ decks = []; }
   deckIdx = null;
+  renderDecks();
 }
 async function saveDecks(){
   deckIdx = null;
@@ -2074,7 +2140,9 @@ function renderDecks(){
       await saveDecks();
     });
     acts.append(edit, del);
-    det.append(sum, cards, acts);
+    det.append(sum, cards);
+    if((d.versions || []).length) det.append(versionBox(d));
+    det.append(acts);
     list.appendChild(det);
   });
   const sel = document.getElementById('diffDeckSelect'), prev = sel.value;
@@ -2133,7 +2201,7 @@ document.getElementById('deckSaveBtn').addEventListener('click', async () => {
   const ex = decks.find(d => d.name.toLowerCase() === name.toLowerCase());
   if(ex){
     if(!confirm(`A deck named "${ex.name}" already exists. Replace its cards with this list?`)) return;
-    ex.cards = cards; ex.updatedAt = Date.now();
+    snapshotDeck(ex, cards); ex.cards = cards; ex.updatedAt = Date.now();
   } else {
     decks.push({id: newId(), name, cards, updatedAt: Date.now()});
   }
@@ -2154,11 +2222,236 @@ document.getElementById('diffSaveDeckBtn').addEventListener('click', async () =>
   const cards = cardsFromText(document.getElementById('diffNew').value);
   if(!cards.length){ toast('Paste the updated list first'); return; }
   if(!confirm(`Replace "${d.name}" with the updated list (${cards.length} unique cards)?`)) return;
-  d.cards = cards; d.updatedAt = Date.now();
+  snapshotDeck(d, cards); d.cards = cards; d.updatedAt = Date.now();
   document.getElementById('diffOld').value = deckToText(d);
   await saveDecks();
   toast(`Updated "${d.name}"`);
 });
+
+// ---------- Wishlist details, undo, export, legality, versions ----------
+const CONDITIONS = ['', 'NM', 'LP', 'MP', 'HP', 'DMG'];
+const LANGS = ['', 'English', 'Japanese', 'German', 'French', 'Spanish', 'Italian', 'Portuguese', 'Korean', 'Chinese (S)', 'Chinese (T)', 'Russian'];
+const PRI_RANK = {high: 2, normal: 1, low: 0};
+const openDetails = new Set();
+let lastVisible = [], undoStack = [], undoTimer = null, diffCtx = null;
+const opt = (vals, cur, label) => vals.map(v => `<option value="${esc(v)}" ${v === cur ? 'selected' : ''}>${esc(label ? label(v) : v)}</option>`).join('');
+const today = () => new Date().toLocaleDateString('en-CA');
+
+function shopChecksHtml(item){
+  const e = Object.entries(item.shopChecks || {});
+  if(!e.length) return '';
+  return '<div class="price-note">' + e.map(([n, v]) =>
+    `Checked ${esc(shortShopName(n))} ${esc(v.date)}${v.note ? ' · ' + esc(v.note) : ''}<span class="x-clear" data-clear="${esc(n)}" title="Clear">×</span>`).join('<br>') + '</div>';
+}
+const shopChecksText = item => Object.entries(item.shopChecks || {}).map(([n, v]) => `${n} ${v.date}${v.note ? ' (' + v.note + ')' : ''}`).join('; ');
+
+function detailChips(item){
+  const c = [];
+  if(item.priority === 'high') c.push('<span class="chip hot">★ high priority</span>');
+  if(item.priority === 'low') c.push('<span class="chip">low priority</span>');
+  if(item.cond) c.push(`<span class="chip">${esc(item.cond)}</span>`);
+  if(item.foil) c.push('<span class="chip">Foil</span>');
+  if(item.lang) c.push(`<span class="chip">${esc(item.lang)}</span>`);
+  if(item.maxPrice != null){
+    const ok = item.usd && parseFloat(item.usd) <= item.maxPrice;
+    c.push(`<span class="chip ${ok ? 'good' : ''}">${ok ? '✓ under ' : 'max '}$${item.maxPrice}</span>`);
+  }
+  return (c.length ? `<div class="chips">${c.join('')}</div>` : '') + shopChecksHtml(item);
+}
+
+function detailsBlock(item){
+  const checks = shops.map(s => `<button class="ghost-btn chk-btn" data-shop="${esc(s.name)}">✓ ${esc(shortShopName(s.name))}</button>`).join('');
+  return `<details class="card-details" ${openDetails.has(item.id) ? 'open' : ''}>
+    <summary>Details · shop notes</summary>
+    <div class="detail-grid">
+      <label>Condition<select class="d-cond">${opt(CONDITIONS, item.cond || '', v => v || 'Any')}</select></label>
+      <label>Language<select class="d-lang">${opt(LANGS, item.lang || '', v => v || 'Any')}</select></label>
+      <label>Max price ($)<input type="number" class="d-max" min="0" step="0.01" value="${item.maxPrice != null ? item.maxPrice : ''}"></label>
+      <label>Priority<select class="d-pri">${opt(['normal', 'high', 'low'], item.priority || 'normal')}</select></label>
+      <label style="flex-direction:row;align-items:center;gap:6px;"><input type="checkbox" class="d-foil" ${item.foil ? 'checked' : ''}> Foil</label>
+    </div>
+    <div class="filter-label">Mark checked at</div>
+    <div class="check-btns">${checks}</div>
+  </details>`;
+}
+
+function markChecked(item, shopName){
+  const prev = (item.shopChecks || {})[shopName];
+  const note = prompt(`Note for ${shopName} (optional), such as "not in stock" or "$2 NM":`, prev ? prev.note : '');
+  if(note === null) return;
+  item.shopChecks = {...(item.shopChecks || {}), [shopName]: {date: today(), note: note.trim()}};
+  saveWishlist(); render();
+}
+
+function wireCardExtras(card, item){
+  const det = card.querySelector('.card-details');
+  det.addEventListener('toggle', () => { if(det.open) openDetails.add(item.id); else openDetails.delete(item.id); });
+  const upd = fn => { fn(); saveWishlist(); render(); };
+  det.querySelector('.d-cond').addEventListener('change', e => upd(() => { item.cond = e.target.value; }));
+  det.querySelector('.d-lang').addEventListener('change', e => upd(() => { item.lang = e.target.value; }));
+  det.querySelector('.d-pri').addEventListener('change', e => upd(() => { item.priority = e.target.value; }));
+  det.querySelector('.d-foil').addEventListener('change', e => upd(() => { item.foil = e.target.checked; }));
+  det.querySelector('.d-max').addEventListener('change', e => upd(() => { const v = parseFloat(e.target.value); item.maxPrice = isNaN(v) ? null : v; }));
+  det.querySelectorAll('.chk-btn').forEach(b => b.addEventListener('click', () => markChecked(item, b.dataset.shop)));
+  card.querySelectorAll('[data-clear]').forEach(x => x.addEventListener('click', () => {
+    const c = {...(item.shopChecks || {})}; delete c[x.dataset.clear]; item.shopChecks = c; saveWishlist(); render();
+  }));
+}
+
+// ----- Undo -----
+function showUndo(){
+  const bar = document.getElementById('undoBar');
+  document.getElementById('undoText').textContent = undoStack.length ? `Removed ${undoStack[undoStack.length - 1].item.name}` : '';
+  bar.style.display = undoStack.length ? 'flex' : 'none';
+  clearTimeout(undoTimer);
+  undoTimer = setTimeout(() => { bar.style.display = 'none'; }, 9000);
+}
+document.getElementById('undoBtn').addEventListener('click', () => {
+  const last = undoStack.pop();
+  if(!last) return;
+  wishlist.splice(Math.min(last.index, wishlist.length), 0, last.item);
+  saveWishlist(); render(); showUndo();
+});
+
+// ----- Copy / text export -----
+async function copyText(text, msg){
+  try{ await navigator.clipboard.writeText(text); toast(msg); }
+  catch(e){
+    const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select();
+    try{ document.execCommand('copy'); toast(msg); }catch(e2){ toast('Copy failed'); }
+    document.body.removeChild(ta);
+  }
+}
+function exportLines(withSets){
+  return lastVisible.filter(i => !i.obtained).map(i => {
+    let l = `${i.qty} ${i.name}`;
+    if(withSets && i.setCode && i.collectorNumber) l += ` (${i.setCode}) ${i.collectorNumber}`;
+    if(withSets && i.foil) l += ' *F*';
+    return l;
+  });
+}
+function copyList(withSets){
+  const lines = exportLines(withSets);
+  if(!lines.length){ toast('Nothing to copy in this view'); return; }
+  copyText(lines.join('\n'), `Copied ${lines.length} line${lines.length === 1 ? '' : 's'}`);
+}
+document.getElementById('copyListBtn').addEventListener('click', () => copyList(true));
+document.getElementById('copyNamesBtn').addEventListener('click', () => copyList(false));
+
+// ----- Deck diff: checklist and legality -----
+function diffChecklistText(){
+  if(!diffResult) return '';
+  const mode = document.getElementById('diffSort').value;
+  const section = (title, rows) => {
+    let out = `${title} (${rows.reduce((s, r) => s + r.qty, 0)})\n`;
+    if(!rows.length) return out + '(nothing)\n';
+    groupDiffRows(rows, mode).forEach(g => {
+      if(g.label) out += `\n${g.label}\n`;
+      g.rows.forEach(r => { out += `[ ] ${r.qty} ${r.name}\n`; });
+    });
+    return out;
+  };
+  return section('REMOVE', diffResult.remove) + '\n' + section('ADD', diffResult.add);
+}
+document.getElementById('diffCopyBtn').addEventListener('click', () => {
+  if(!diffResult){ toast('Run Compare first'); return; }
+  copyText(diffChecklistText(), 'Checklist copied');
+});
+
+function checkDeck(entries, nameToCard, fmt, idOn, ids){
+  const byCard = new Map();
+  entries.forEach(e => {
+    const c = nameToCard.get(normName(e.name)) || null, k = normName(c ? c.name : e.name), ex = byCard.get(k);
+    if(ex) ex.qty += e.qty; else byCard.set(k, {name: c ? c.name : e.name, qty: e.qty, card: c});
+  });
+  const problems = []; let skipped = 0, checked = 0;
+  byCard.forEach(({name, qty, card}) => {
+    if(!card){ skipped++; return; }
+    checked++;
+    const basic = /Basic Land/.test(String(card.type_line || '').split('//')[0]);
+    if(fmt){
+      const st = card.legalities && card.legalities[fmt];
+      if(st === 'restricted'){ if(qty > 1) problems.push(`${name}: restricted in ${fmt} (max 1, you have ${qty})`); }
+      else if(st && st !== 'legal') problems.push(`${name}: ${st.replace('_', ' ')} in ${fmt}`);
+      if(st !== 'restricted' && !basic && !/any number of cards named/i.test(card.oracle_text || '')){
+        const lim = (fmt === 'commander' || fmt === 'brawl') ? 1 : 4;
+        if(qty > lim) problems.push(`${name}: ${qty} copies (limit ${lim} in ${fmt})`);
+      }
+    }
+    if(idOn){
+      const bad = (card.color_identity || []).filter(c => !ids.includes(c));
+      if(bad.length) problems.push(`${name}: color identity includes ${bad.join('')}, outside ${ids.join('') || 'colorless'}`);
+    }
+  });
+  return {problems, skipped, checked};
+}
+document.getElementById('runCheckBtn').addEventListener('click', () => {
+  const out = document.getElementById('diffCheckResult');
+  out.innerHTML = '';
+  if(!diffCtx){ out.textContent = 'Run Compare first, so the updated deck is looked up.'; return; }
+  const fmt = document.getElementById('chkFormat').value, idOn = document.getElementById('chkIdentity').checked;
+  const ids = [...document.querySelectorAll('.idc:checked')].map(x => x.value);
+  if(!fmt && !idOn){ out.textContent = 'Pick a format and/or turn on the color identity check.'; return; }
+  const r = checkDeck(diffCtx.entries, diffCtx.nameToCard, fmt, idOn, ids);
+  const head = document.createElement('div');
+  head.textContent = r.problems.length
+    ? `${r.problems.length} problem${r.problems.length === 1 ? '' : 's'} found in the updated deck:`
+    : `No problems found across ${r.checked} cards.`;
+  out.appendChild(head);
+  r.problems.forEach(p => { const d = document.createElement('div'); d.textContent = '• ' + p; out.appendChild(d); });
+  if(r.skipped){ const d = document.createElement('div'); d.textContent = `${r.skipped} card${r.skipped === 1 ? '' : 's'} not found on Scryfall were skipped.`; out.appendChild(d); }
+});
+
+// ----- Collection filter wiring -----
+['collSet', 'collRarity', 'collSort'].forEach(id => document.getElementById(id).addEventListener('change', renderCollection));
+
+// ----- Deck versions -----
+function sameCards(a, b){
+  const k = l => l.map(c => frontFace(c.name) + '|' + c.qty).sort().join();
+  return k(a) === k(b);
+}
+function snapshotDeck(d, newCards){
+  if(newCards && sameCards(d.cards, newCards)) return;
+  d.versions = [...(d.versions || []), {at: Date.now(), cards: d.cards}].slice(-20);
+}
+function quickDiff(a, b){
+  const m = l => { const o = new Map(); l.forEach(c => { const k = frontFace(c.name), ex = o.get(k); if(ex) ex.qty += c.qty; else o.set(k, {name: c.name, qty: c.qty}); }); return o; };
+  const ma = m(a), mb = m(b), add = [], remove = [];
+  new Set([...ma.keys(), ...mb.keys()]).forEach(k => {
+    const x = ma.get(k), y = mb.get(k), delta = (y ? y.qty : 0) - (x ? x.qty : 0);
+    if(delta > 0) add.push({name: (y || x).name, qty: delta});
+    else if(delta < 0) remove.push({name: (y || x).name, qty: -delta});
+  });
+  const byName = (p, q) => p.name.localeCompare(q.name);
+  return {add: add.sort(byName), remove: remove.sort(byName)};
+}
+function versionBox(d){
+  const wrap = document.createElement('div'); wrap.style.margin = '8px 0';
+  const label = document.createElement('div'); label.className = 'filter-label';
+  label.textContent = `History (${d.versions.length} earlier version${d.versions.length === 1 ? '' : 's'})`;
+  const opts = [{v: 'cur', t: 'Current', cards: d.cards},
+    ...[...d.versions].reverse().map(x => ({v: String(x.at), t: new Date(x.at).toLocaleString([], {dateStyle: 'medium', timeStyle: 'short'}), cards: x.cards}))];
+  const mk = sel => {
+    const s = document.createElement('select');
+    opts.forEach(o => { const op = document.createElement('option'); op.value = o.v; op.textContent = o.t; s.appendChild(op); });
+    s.value = sel; return s;
+  };
+  const a = mk(opts[1].v), b = mk('cur');
+  const btn = document.createElement('button'); btn.className = 'ghost-btn'; btn.textContent = 'Compare';
+  const out = document.createElement('div'); out.className = 'shop-note';
+  btn.addEventListener('click', () => {
+    const r = quickDiff(opts.find(o => o.v === a.value).cards, opts.find(o => o.v === b.value).cards);
+    out.innerHTML = '';
+    if(!r.add.length && !r.remove.length){ out.textContent = 'No differences.'; return; }
+    [['−', r.remove, '#e07a64'], ['+', r.add, '#8fd1a1']].forEach(([sign, rows, color]) => rows.forEach(x => {
+      const row = document.createElement('div'); row.style.color = color; row.textContent = `${sign}${x.qty} ${x.name}`; out.appendChild(row);
+    }));
+  });
+  const row = document.createElement('div'); row.className = 'import-row';
+  row.append('From', a, 'to', b, btn);
+  wrap.append(label, row, out);
+  return wrap;
+}
 
 // ---------- Shop settings panel ----------
 function renderShopSettings(){
